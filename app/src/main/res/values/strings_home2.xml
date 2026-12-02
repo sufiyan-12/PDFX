@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home2_headline">Manage, Edit &amp; Convert PDFs</string>
+    <string name="home2_subtitle">Powerful PDF tools for everyday use</string>
+    <string name="home2_more">More</string>
+    <string name="home2_more_title">All tools</string>
+    <string name="home2_tools_count">%1$d tools</string>
+    <string name="home2_expand">Expand</string>
+    <string name="home2_collapse">Collapse</string>
+</resources>
