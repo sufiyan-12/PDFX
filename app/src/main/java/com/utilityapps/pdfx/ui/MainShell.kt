@@ -45,7 +45,7 @@ fun MainShell(
         val m = Modifier.padding(pad)
         when (tab) {
             0 -> HomeScreen(tools, recents, onTool, onOpenFile, m)
-            1 -> LibraryScreen(repo, onOpenFile, m)
+            1 -> LibraryScreen(repo, onOpenFile, m, onScan = { onTool("Scan") }, onImagesToPdf = { onTool("ImagesToPdf") })
             2 -> ToolsScreen(tools, onTool, m)
             else -> SettingsScreen(settings, m)
         }
