@@ -20,6 +20,7 @@ data class Settings(
     val pageSize: PageSize = PageSize.A4,
     val namePattern: String = DEFAULT_NAME_PATTERN,
     val onboarded: Boolean = false,
+    val autoSave: Boolean = true,
 )
 
 val DPI_CHOICES = listOf(100, 150, 200, 300)
@@ -38,7 +39,7 @@ class SettingsStore(context: Context) {
             enumOf("theme", d.theme, ThemeMode.entries.toTypedArray()), p.getBoolean("dynamic", d.dynamicColor),
             enumOf("compression", d.compression, Quality.entries.toTypedArray()), p.getInt("dpi", d.dpi),
             enumOf("pageSize", d.pageSize, PageSize.entries.toTypedArray()),
-            p.getString("pattern", null) ?: d.namePattern, p.getBoolean("onboarded", false),
+            p.getString("pattern", null) ?: d.namePattern, p.getBoolean("onboarded", false), p.getBoolean("autoSave", d.autoSave),
         )
     }
 
@@ -46,7 +47,7 @@ class SettingsStore(context: Context) {
         val s = f(_s.value)
         p.edit().putString("theme", s.theme.name).putBoolean("dynamic", s.dynamicColor).putString("compression", s.compression.name)
             .putInt("dpi", s.dpi).putString("pageSize", s.pageSize.name).putString("pattern", s.namePattern)
-            .putBoolean("onboarded", s.onboarded).apply()
+            .putBoolean("onboarded", s.onboarded).putBoolean("autoSave", s.autoSave).apply()
         _s.value = s
     }
 }
