@@ -92,11 +92,11 @@ import com.utilityapps.pdfx.engine.security.*
 import com.utilityapps.pdfx.ui.annotate.*
 
 private fun friendly(e: Exception): String = when (e) {
-    is InvalidPasswordException -> "Password required or incorrect."
-    is IllegalArgumentException -> e.message ?: "Invalid input."
-    is SecurityException -> "This PDF is password protected. Unlock it first."
-    is OutOfMemoryError -> "Not enough memory for this file."
-    else -> "Something went wrong. The file may be damaged or unsupported."
+    is InvalidPasswordException -> PdfEngine.str(R.string.ui_err_password)
+    is IllegalArgumentException -> e.message ?: PdfEngine.str(R.string.ui_err_invalid)
+    is SecurityException -> PdfEngine.str(R.string.ui_err_protected)
+    is OutOfMemoryError -> PdfEngine.str(R.string.ui_err_memory)
+    else -> PdfEngine.str(R.string.ui_err_generic)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,7 +185,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         // Google code scanner: no CAMERA permission, UI provided by Play services.
         Pick.CODE -> GmsBarcodeScanning.getClient(ctx).startScan()
             .addOnSuccessListener { extracted = it.rawValue ?: it.displayValue.orEmpty() }
-            .addOnFailureListener { error = "Code scanner unavailable on this device." }
+            .addOnFailureListener { error = ctx.getString(R.string.ui_err_code_scanner) }
         Pick.NONE -> GmsDocumentScanning.getClient(
             GmsDocumentScannerOptions.Builder()
                 .setGalleryImportAllowed(true)
@@ -194,7 +194,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 .build()
         ).getStartScanIntent(ctx as Activity)
             .addOnSuccessListener { scan.launch(IntentSenderRequest.Builder(it).build()) }
-            .addOnFailureListener { error = "Scanner unavailable on this device." }
+            .addOnFailureListener { error = ctx.getString(R.string.ui_err_scanner) }
     }
 
     fun run() = guarded {
@@ -203,28 +203,28 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
             val src = files.firstOrNull()
             val base = src?.nameWithoutExtension ?: "output"
             when (tool) {
-                Tool.Merge -> { require(files.size >= 2) { "Pick at least 2 PDFs." }; listOf(File(out, "merged.pdf").also { PdfEngine.merge(files.toList(), it) }) }
+                Tool.Merge -> { require(files.size >= 2) { ctx.getString(R.string.ui_err_pick_two) }; listOf(File(out, "merged.pdf").also { PdfEngine.merge(files.toList(), it) }) }
                 Tool.Split -> listOf(src!!).let { PdfEngine.split(src, parseRanges(ranges, PdfEngine.pageCount(src)), out) }
-                Tool.Organize -> { require(pages.isNotEmpty()) { "Keep at least one page." }; listOf(File(out, "${base}_organized.pdf").also { PdfEngine.organize(src!!, pages, it) }) }
+                Tool.Organize -> { require(pages.isNotEmpty()) { ctx.getString(R.string.ui_err_keep_page) }; listOf(File(out, "${base}_organized.pdf").also { PdfEngine.organize(src!!, pages, it) }) }
                 Tool.Compress -> {
-                    val target = targetKb.trim().takeIf { it.isNotEmpty() }?.let { requireNotNull(it.toLongOrNull()) { "Target size must be a number (KB)." } * 1024 }
+                    val target = targetKb.trim().takeIf { it.isNotEmpty() }?.let { requireNotNull(it.toLongOrNull()) { ctx.getString(R.string.ui_err_target_kb) } * 1024 }
                     listOf(File(out, "${base}_compressed.pdf").also { compressDeep(src!!, it, level, target) })
                 }
                 Tool.ImagesToPdf, Tool.Camera -> {
-                    require(files.isNotEmpty()) { "Add at least one image." }
+                    require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }
                     listOf(buildPdf(files.toList(), if (tool == Tool.Camera) "camera" else "images", if (idCard) 2 else 1))
                 }
                 Tool.ExtractText -> Ocr.extractText(src!!).let { t -> extracted = t; listOf(File(out, "$base.txt").also { it.writeText(t) }) }
                 Tool.PdfToImages -> PdfEngine.pdfToImages(src!!, dpi, png, out)
-                Tool.Lock -> { require(password.isNotEmpty()) { "Enter a password." }; listOf(File(out, "${base}_locked.pdf").also { PdfEngine.lock(src!!, it, password) }) }
-                Tool.Watermark -> { require(password.isNotBlank()) { "Enter the watermark text." }; listOf(File(out, "${base}_watermarked.pdf").also { PdfEngine.watermark(src!!, it, password.trim()) }) }
+                Tool.Lock -> { require(password.isNotEmpty()) { ctx.getString(R.string.ui_err_enter_password) }; listOf(File(out, "${base}_locked.pdf").also { PdfEngine.lock(src!!, it, password) }) }
+                Tool.Watermark -> { require(password.isNotBlank()) { ctx.getString(R.string.ui_err_watermark_text) }; listOf(File(out, "${base}_watermarked.pdf").also { PdfEngine.watermark(src!!, it, password.trim()) }) }
                 Tool.PageNumbers -> listOf(File(out, "${base}_numbered.pdf").also { PdfEngine.pageNumbers(src!!, it) })
                 Tool.RotateAll -> listOf(File(out, "${base}_rotated.pdf").also { f -> PdfEngine.organize(src!!, List(PdfEngine.pageCount(src)) { PageEdit(it, listOf(90, 180, 270)[choice]) }, f) })
                 Tool.RemovePages -> {
                     val n = PdfEngine.pageCount(src!!)
                     val drop = parseRanges(ranges, n).flatMap { it.toList() }.toSet()
                     val keep = (1..n).filter { it !in drop }
-                    require(keep.isNotEmpty()) { "That would remove every page." }
+                    require(keep.isNotEmpty()) { ctx.getString(R.string.ui_err_remove_all) }
                     listOf(File(out, "${base}_trimmed.pdf").also { PdfEngine.organize(src, keep.map { PageEdit(it - 1, 0) }, it) })
                 }
                 Tool.ExtractPages -> listOf(File(out, "${base}_extract.pdf").also { f ->
@@ -237,24 +237,24 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 Tool.Flatten -> listOf(File(out, "${base}_flat.pdf").also { PdfEngine.rasterize(src!!, it, gray = false) })
                 Tool.Metadata -> listOf(File(out, "${base}_meta.pdf").also { PdfEngine.setMetadata(src!!, it, password, ranges) })
                 Tool.PdfToText -> PdfEngine.text(src!!).let { t -> extracted = t; listOf(File(out, "$base.txt").also { it.writeText(t) }) }
-                Tool.ExtractImages -> PdfEngine.extractImages(src!!, out).also { require(it.isNotEmpty()) { "No embedded images found." } }
-                Tool.AddText -> { require(password.isNotBlank()) { "Enter the text." }; listOf(File(out, "${base}_text.pdf").also { PdfEngine.stampText(src!!, it, password.trim(), choice) }) }
+                Tool.ExtractImages -> PdfEngine.extractImages(src!!, out).also { require(it.isNotEmpty()) { ctx.getString(R.string.ui_err_no_images) } }
+                Tool.AddText -> { require(password.isNotBlank()) { ctx.getString(R.string.ui_err_enter_text) }; listOf(File(out, "${base}_text.pdf").also { PdfEngine.stampText(src!!, it, password.trim(), choice) }) }
                 Tool.ConvertImage -> {
-                    require(files.isNotEmpty()) { "Add at least one image." }
-                    val maxSide = ranges.trim().takeIf { it.isNotEmpty() }?.let { requireNotNull(it.toIntOrNull()?.takeIf { v -> v > 0 }) { "Max size must be a number of pixels." } }
+                    require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }
+                    val maxSide = ranges.trim().takeIf { it.isNotEmpty() }?.let { requireNotNull(it.toIntOrNull()?.takeIf { v -> v > 0 }) { ctx.getString(R.string.ui_err_max_px) } }
                     val (fmt, ext) = listOf(Bitmap.CompressFormat.JPEG to "jpg", Bitmap.CompressFormat.PNG to "png", Bitmap.CompressFormat.WEBP to "webp")[choice]
                     files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.$ext").also { PdfEngine.convertImage(f, it, maxSide, fmt, (level.quality * 100 + 15).toInt()) } }
                 }
                 Tool.Crop -> {
                     // "5" = all sides, or "left,top,right,bottom"; values are percent of the page.
-                    val m = ranges.ifBlank { "5" }.split(',').map { requireNotNull(it.trim().toFloatOrNull()) { "Margins must be numbers, e.g. 5 or 5,10,5,10." } / 100f }
-                    require(m.size == 1 || m.size == 4) { "Enter one margin or four: left,top,right,bottom." }
+                    val m = ranges.ifBlank { "5" }.split(',').map { requireNotNull(it.trim().toFloatOrNull()) { ctx.getString(R.string.ui_err_margins) } / 100f }
+                    require(m.size == 1 || m.size == 4) { ctx.getString(R.string.ui_err_margin_count) }
                     val (l, t, r, b) = if (m.size == 1) List(4) { m[0] } else m
                     listOf(File(out, "${base}_cropped.pdf").also { PdfEngine.crop(src!!, it, l, t, r, b) })
                 }
                 Tool.Sign -> {
-                    require(strokes.isNotEmpty()) { "Draw your signature first." }
-                    val page = requireNotNull(ranges.ifBlank { "1" }.trim().toIntOrNull()) { "Page must be a number." }
+                    require(strokes.isNotEmpty()) { ctx.getString(R.string.ui_err_draw_sig) }
+                    val page = requireNotNull(ranges.ifBlank { "1" }.trim().toIntOrNull()) { ctx.getString(R.string.ui_err_page_num) }
                     listOf(File(out, "${base}_signed.pdf").also { PdfEngine.sign(src!!, it, renderSignature(strokes.toList()), page, signPos) })
                 }
                 Tool.Unlock -> listOf(File(out, "${base}_unlocked.pdf").also { PdfEngine.unlock(src!!, it, password) })
@@ -263,11 +263,11 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 Tool.DuplicatePage -> listOf(File(out, "${base}_dup.pdf").also { duplicatePage(src!!, it, (ranges.toIntOrNull() ?: 1) - 1) })
                 Tool.NUp -> listOf(File(out, "${base}_nup.pdf").also { nUp(src!!, it, listOf(2, 4, 6, 9)[choice]) })
                 Tool.Sanitize -> listOf(File(out, "${base}_clean.pdf").also { sanitize(src!!, it, SanitizeOptions(links = choice == 1, annotations = choice == 1, formFields = choice == 1)) })
-                Tool.Permissions -> { require(password.isNotEmpty()) { "Enter an owner password." }; listOf(File(out, "${base}_restricted.pdf").also { setPermissions(src!!, it, password, allowPrint = choice == 1, allowCopy = false, allowEdit = false) }) }
+                Tool.Permissions -> { require(password.isNotEmpty()) { ctx.getString(R.string.ui_err_owner_pw) }; listOf(File(out, "${base}_restricted.pdf").also { setPermissions(src!!, it, password, allowPrint = choice == 1, allowCopy = false, allowEdit = false) }) }
                 Tool.TextToPdf -> listOf(File(out, "$base.pdf").also { TextToPdf.convert(src!!, it) })
-                Tool.CompressImage -> { require(files.isNotEmpty()) { "Add at least one image." }; val kb = listOf(20, 50, 100, 200, 500, 1024)[choice]; files.map { f -> File(out, "${f.nameWithoutExtension}_${kb}kb.jpg").also { ImageTools.compressToSize(f, it, kb * 1024L) } } }
-                Tool.ResizeImage -> { require(files.isNotEmpty()) { "Add at least one image." }; val px = requireNotNull(ranges.toIntOrNull()?.takeIf { it > 0 }) { "Longest side must be a number of pixels." }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.resize(f, it, ResizeSpec.LongestSide(px)) } } }
-                Tool.RotateCropImage -> { require(files.isNotEmpty()) { "Add at least one image." }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.transform(f, it, rotate = if (choice < 3) listOf(90, 180, 270)[choice] else 0, flip = if (choice == 3) Flip.HORIZONTAL else if (choice == 4) Flip.VERTICAL else Flip.NONE) } } }
+                Tool.CompressImage -> { require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }; val kb = listOf(20, 50, 100, 200, 500, 1024)[choice]; files.map { f -> File(out, "${f.nameWithoutExtension}_${kb}kb.jpg").also { ImageTools.compressToSize(f, it, kb * 1024L) } } }
+                Tool.ResizeImage -> { require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }; val px = requireNotNull(ranges.toIntOrNull()?.takeIf { it > 0 }) { ctx.getString(R.string.ui_err_longest_px) }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.resize(f, it, ResizeSpec.LongestSide(px)) } } }
+                Tool.RotateCropImage -> { require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.transform(f, it, rotate = if (choice < 3) listOf(90, 180, 270)[choice] else 0, flip = if (choice == 3) Flip.HORIZONTAL else if (choice == 4) Flip.VERTICAL else Flip.NONE) } } }
                 Tool.PdfToLongImage -> PdfLongImage.render(src!!, out, base)
                 Tool.FlattenAnnots -> listOf(File(out, "${base}_flat.pdf").also { AnnotEngine.flatten(src!!, it) })
                 Tool.Annotate, Tool.AddImage, Tool.Shapes, Tool.Stamp, Tool.ReplaceText, Tool.FillForm, Tool.Redact, Tool.Scan, Tool.QrScan -> emptyList()
@@ -302,18 +302,18 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         return
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(tool.label)) }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } })
+        TopAppBar(title = { Text(stringResource(tool.label)) }, navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) } })
     }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
-            if (busy) Text("Working…")
+            if (busy) Text(stringResource(R.string.ui_working))
             extracted?.let { t ->
-                SelectionContainer(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { Text(t.ifBlank { "No text found." }) }
+                SelectionContainer(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { Text(t.ifBlank { stringResource(R.string.ui_no_text) }) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("text", t)) }) { Text("Copy") }
+                    OutlinedButton({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("text", t)) }) { Text(stringResource(R.string.ui_copy)) }
                     // Only web links: never hand arbitrary scanned URIs (intent:, tel:, …) to the system.
                     if (tool == Tool.QrScan && (t.startsWith("https://") || t.startsWith("http://"))) {
-                        OutlinedButton({ try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t))) } catch (e: ActivityNotFoundException) { error = "No app can open this link." } }) { Text("Open link") }
+                        OutlinedButton({ try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t))) } catch (e: ActivityNotFoundException) { error = ctx.getString(R.string.ui_err_no_app) } }) { Text(stringResource(R.string.ui_open_link)) }
                     }
                 }
             }
@@ -333,7 +333,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 )
             } else {
                 if (tool.pick == Pick.NONE || files.isEmpty()) {
-                    Button(onClick = ::pick, enabled = !busy) { Text(when (tool) { Tool.Scan -> "Start scanner"; Tool.Camera -> "Open camera"; Tool.QrScan -> "Scan code"; else -> "Choose file(s)" }) }
+                    Button(onClick = ::pick, enabled = !busy) { Text(when (tool) { Tool.Scan -> stringResource(R.string.ui_start_scanner); Tool.Camera -> stringResource(R.string.ui_open_camera); Tool.QrScan -> stringResource(R.string.ui_scan_code); else -> stringResource(R.string.ui_choose_files) }) }
                 }
                 if (tool == Tool.Organize) {
                     if (pages.isNotEmpty()) {
@@ -346,36 +346,36 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                         files.forEachIndexed { i, f ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 if (images) Thumb(f)
-                                Text(if (images) "  Page ${i + 1}" else f.name, Modifier.weight(1f), maxLines = 1)
+                                Text(if (images) "  " + stringResource(R.string.ui_page_n, i + 1) else f.name, Modifier.weight(1f), maxLines = 1)
                                 if (tool == Tool.Merge || images) {
-                                    TextButton({ if (i > 0) files.add(i - 1, files.removeAt(i)) }, contentPadding = tight) { Text("Up") }
-                                    TextButton({ if (i < files.lastIndex) files.add(i + 1, files.removeAt(i)) }, contentPadding = tight) { Text("Down") }
+                                    TextButton({ if (i > 0) files.add(i - 1, files.removeAt(i)) }, contentPadding = tight) { Text(stringResource(R.string.ui_up)) }
+                                    TextButton({ if (i < files.lastIndex) files.add(i + 1, files.removeAt(i)) }, contentPadding = tight) { Text(stringResource(R.string.ui_down)) }
                                 }
-                                if (tool == Tool.Camera) TextButton({ retakeAt = i; capturing = true }, contentPadding = tight) { Text("Retake") }
-                                TextButton({ files.removeAt(i) }, contentPadding = tight) { Text("Remove") }
+                                if (tool == Tool.Camera) TextButton({ retakeAt = i; capturing = true }, contentPadding = tight) { Text(stringResource(R.string.ui_retake)) }
+                                TextButton({ files.removeAt(i) }, contentPadding = tight) { Text(stringResource(R.string.ui_remove)) }
                             }
                         }
                         if (files.isNotEmpty() && (tool == Tool.Merge || tool == Tool.ImagesToPdf || tool == Tool.Camera)) {
-                            OutlinedButton(onClick = ::pick) { Text("Add more") }
+                            OutlinedButton(onClick = ::pick) { Text(stringResource(R.string.ui_add_more)) }
                         }
                         Options(tool, ranges, { ranges = it }, password, { password = it }, level, { level = it }, targetKb, { targetKb = it }, dpi, { dpi = it }, png, { png = it }, choice, { choice = it })
                         if (tool == Tool.Sign && files.isNotEmpty()) {
-                            Text("Sign below")
+                            Text(stringResource(R.string.ui_sign_below))
                             SignaturePad(strokes)
-                            OutlinedButton({ strokes.clear() }) { Text("Clear") }
+                            OutlinedButton({ strokes.clear() }) { Text(stringResource(R.string.ui_clear)) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("Bottom right", "Bottom left", "Centre").forEachIndexed { i, l -> FilterChip(signPos == i, { signPos = i }, { Text(l) }) }
+                                listOf(stringResource(R.string.ui_pos_bottom_right), stringResource(R.string.ui_pos_bottom_left), stringResource(R.string.ui_pos_centre)).forEachIndexed { i, l -> FilterChip(signPos == i, { signPos = i }, { Text(l) }) }
                             }
                         }
                         if (images || tool == Tool.Scan) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(searchable, { searchable = !searchable }, { Text("Searchable (OCR)") })
-                                if (images) FilterChip(idCard, { idCard = !idCard }, { Text("ID card: 2 per page") })
+                                FilterChip(searchable, { searchable = !searchable }, { Text(stringResource(R.string.ui_searchable)) })
+                                if (images) FilterChip(idCard, { idCard = !idCard }, { Text(stringResource(R.string.ui_id_card)) })
                             }
                         }
                     }
                 }
-                if (tool != Tool.Scan && tool != Tool.QrScan) Button(onClick = ::run, enabled = !busy && files.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Run") }
+                if (tool != Tool.Scan && tool != Tool.QrScan) Button(onClick = ::run, enabled = !busy && files.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_run)) }
             }
         }
     }
@@ -403,16 +403,16 @@ private fun Options(
     choice: Int, setChoice: (Int) -> Unit,
 ) {
     when (tool) {
-        Tool.Split -> OutlinedTextField(ranges, setRanges, label = { Text("Pages, e.g. 1-3,5,7-9 (one file per range)") }, modifier = Modifier.fillMaxWidth())
+        Tool.Split -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_pages_split)) }, modifier = Modifier.fillMaxWidth())
         Tool.Compress -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Level.entries.forEach { FilterChip(level == it, { setLevel(it) }, { Text(it.name) }) }
             }
-            OutlinedTextField(targetKb, setTargetKb, label = { Text("Target size in KB (optional, overrides preset)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(targetKb, setTargetKb, label = { Text(stringResource(R.string.ui_opt_target_kb)) }, modifier = Modifier.fillMaxWidth())
         }
         Tool.PdfToImages -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(100, 150, 300).forEach { FilterChip(dpi == it, { setDpi(it) }, { Text("$it dpi") }) }
+                listOf(100, 150, 300).forEach { FilterChip(dpi == it, { setDpi(it) }, { Text(stringResource(R.string.ui_dpi, it)) }) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!png, { setPng(false) }, { Text("JPG") })
@@ -420,44 +420,44 @@ private fun Options(
             }
         }
         Tool.Lock, Tool.Unlock -> OutlinedTextField(
-            password, setPassword, label = { Text("Password") }, singleLine = true,
+            password, setPassword, label = { Text(stringResource(R.string.ui_password)) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
         )
-        Tool.RotateAll -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("90° right", "180°", "90° left").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
-        Tool.RemovePages, Tool.ExtractPages -> OutlinedTextField(ranges, setRanges, label = { Text("Pages, e.g. 1-3,5,7-9") }, modifier = Modifier.fillMaxWidth())
+        Tool.RotateAll -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_rot_right), stringResource(R.string.ui_rot_180), stringResource(R.string.ui_rot_left)).forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+        Tool.RemovePages, Tool.ExtractPages -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_pages)) }, modifier = Modifier.fillMaxWidth())
         Tool.ResizePages -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("A4", "A3", "A5", "Letter", "Legal").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
         Tool.Metadata -> {
-            OutlinedTextField(password, setPassword, label = { Text("Title (blank clears it)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(ranges, setRanges, label = { Text("Author (blank clears it)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(password, setPassword, label = { Text(stringResource(R.string.ui_opt_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_author)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
         Tool.AddText -> {
-            OutlinedTextField(password, setPassword, label = { Text("Text (every page)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Top left", "Top", "Top right").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Bottom left", "Bottom", "Bottom right").forEachIndexed { i, l -> FilterChip(choice == i + 3, { setChoice(i + 3) }, { Text(l) }) } }
+            OutlinedTextField(password, setPassword, label = { Text(stringResource(R.string.ui_opt_text_every)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_pos_top_left), stringResource(R.string.ui_pos_top), stringResource(R.string.ui_pos_top_right)).forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_pos_bottom_left), stringResource(R.string.ui_pos_bottom), stringResource(R.string.ui_pos_bottom_right)).forEachIndexed { i, l -> FilterChip(choice == i + 3, { setChoice(i + 3) }, { Text(l) }) } }
         }
         Tool.ConvertImage -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("JPG", "PNG", "WebP").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Level.entries.forEach { FilterChip(level == it, { setLevel(it) }, { Text("Quality: ${it.name}") }) } }
-            OutlinedTextField(ranges, setRanges, label = { Text("Longest side in px (blank keeps size)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Level.entries.forEach { FilterChip(level == it, { setLevel(it) }, { Text(stringResource(R.string.ui_quality, it.name)) }) } }
+            OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_longest_blank)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
-        Tool.Crop -> OutlinedTextField(ranges, setRanges, label = { Text("Trim % : 5 (all sides) or left,top,right,bottom") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Tool.Sign -> OutlinedTextField(ranges, setRanges, label = { Text("Page to sign (default 1)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Tool.Watermark -> OutlinedTextField(password, setPassword, label = { Text("Watermark text (e.g. CONFIDENTIAL)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.Crop -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_trim)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.Sign -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_sign_page)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.Watermark -> OutlinedTextField(password, setPassword, label = { Text(stringResource(R.string.ui_opt_wm_text)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Tool.SplitModes -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Every N", "Odd/even", "By size", "Bookmarks").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
-            if (choice == 0 || choice == 2) OutlinedTextField(ranges, setRanges, label = { Text(if (choice == 0) "Pages per file (default 2)" else "Max MB per file (default 5)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_split_every_n), stringResource(R.string.ui_split_odd_even), stringResource(R.string.ui_split_by_size), stringResource(R.string.ui_split_bookmarks)).forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+            if (choice == 0 || choice == 2) OutlinedTextField(ranges, setRanges, label = { Text(if (choice == 0) stringResource(R.string.ui_opt_pages_per_file) else stringResource(R.string.ui_opt_max_mb)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
-        Tool.InsertPages, Tool.DuplicatePage -> OutlinedTextField(ranges, setRanges, label = { Text("Page number (default 1)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Tool.NUp -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(2, 4, 6, 9).forEachIndexed { i, n -> FilterChip(choice == i, { setChoice(i) }, { Text("$n per sheet") }) } }
-        Tool.Sanitize -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Scripts and attachments", "Also links, notes, fields").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+        Tool.InsertPages, Tool.DuplicatePage -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_page_num)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.NUp -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(2, 4, 6, 9).forEachIndexed { i, n -> FilterChip(choice == i, { setChoice(i) }, { Text(stringResource(R.string.ui_per_sheet, n)) }) } }
+        Tool.Sanitize -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_san_scripts), stringResource(R.string.ui_san_more)).forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
         Tool.Permissions -> {
-            OutlinedTextField(password, setPassword, label = { Text("Owner password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("No printing", "Allow printing").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
-            Text("Copying and editing are blocked.")
+            OutlinedTextField(password, setPassword, label = { Text(stringResource(R.string.ui_opt_owner_pw)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_perm_no_print), stringResource(R.string.ui_perm_allow_print)).forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+            Text(stringResource(R.string.ui_perm_note))
         }
-        Tool.CompressImage -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("20 KB", "50 KB", "100 KB", "200 KB", "500 KB", "1 MB").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text("Under $l") }) } }
-        Tool.ResizeImage -> OutlinedTextField(ranges, setRanges, label = { Text("Longest side in px, e.g. 1024") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Tool.RotateCropImage -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("90° right", "180°", "90° left", "Flip left-right", "Flip up-down").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+        Tool.CompressImage -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("20 KB", "50 KB", "100 KB", "200 KB", "500 KB", "1 MB").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(stringResource(R.string.ui_under, l)) }) } }
+        Tool.ResizeImage -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_longest_eg)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.RotateCropImage -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(stringResource(R.string.ui_rot_right), stringResource(R.string.ui_rot_180), stringResource(R.string.ui_rot_left), stringResource(R.string.ui_flip_lr), stringResource(R.string.ui_flip_ud)).forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
         else -> Unit
     }
 }
@@ -471,12 +471,12 @@ private fun OrganizeGrid(file: File, pages: List<PageEdit>, onChange: (List<Page
             val bmp by produceState<Bitmap?>(null, p.src) { value = withContext(Dispatchers.IO) { pdf.render(p.src, 240) } }
             Card {
                 Column {
-                    bmp?.let { Image(it.asImageBitmap(), "Page ${p.src + 1}", Modifier.fillMaxWidth().aspectRatio(0.75f).rotate(p.rotation.toFloat())) }
+                    bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.ui_page_n, p.src + 1), Modifier.fillMaxWidth().aspectRatio(0.75f).rotate(p.rotation.toFloat())) }
                     Text("${i + 1}", Modifier.padding(horizontal = 8.dp))
                     Row {
-                        TextButton({ onChange(pages.toMutableList().also { it[i] = p.copy(rotation = (p.rotation + 90) % 360) }) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) { Text("Rot") }
+                        TextButton({ onChange(pages.toMutableList().also { it[i] = p.copy(rotation = (p.rotation + 90) % 360) }) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) { Text(stringResource(R.string.ui_rot_short)) }
                         TextButton({ if (i > 0) onChange(pages.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) { Text("<") }
-                        TextButton({ onChange(pages.toMutableList().also { it.removeAt(i) }) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) { Text("Del") }
+                        TextButton({ onChange(pages.toMutableList().also { it.removeAt(i) }) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) { Text(stringResource(R.string.ui_del_short)) }
                     }
                 }
             }
@@ -486,13 +486,13 @@ private fun OrganizeGrid(file: File, pages: List<PageEdit>, onChange: (List<Page
 
 @Composable
 private fun Results(results: List<File>, original: File?, onShare: () -> Unit, onSave: () -> Unit, onOpen: (() -> Unit)?) {
-    Text("Done", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.ui_done), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
     results.take(20).forEach { Text("${it.name} · ${formatSize(it.length())}", maxLines = 1) }
-    if (results.size > 20) Text("…and ${results.size - 20} more")
-    if (original != null) Text("Before: ${formatSize(original.length())} → After: ${formatSize(results.first().length())}")
+    if (results.size > 20) Text(stringResource(R.string.ui_and_more, results.size - 20))
+    if (original != null) Text(stringResource(R.string.ui_before_after, formatSize(original.length()), formatSize(results.first().length())))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onShare) { Text("Share") }
-        OutlinedButton(onSave) { Text(if (results.size > 1) "Save ZIP" else "Save to…") }
-        onOpen?.let { OutlinedButton(it) { Text("Open") } }
+        Button(onShare) { Text(stringResource(R.string.ui_share)) }
+        OutlinedButton(onSave) { Text(if (results.size > 1) stringResource(R.string.ui_save_zip) else stringResource(R.string.ui_save_to)) }
+        onOpen?.let { OutlinedButton(it) { Text(stringResource(R.string.ui_open)) } }
     }
 }

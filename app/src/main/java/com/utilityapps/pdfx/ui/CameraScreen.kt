@@ -71,9 +71,9 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
     if (!granted) {
         // shortcut: after "don't ask again" the Allow button does nothing; add an app-settings link if users get stuck.
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-            Text("Camera access is needed to take photos. \"Scan to PDF\" works without it.")
-            Button({ ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
-            OutlinedButton(onDone) { Text("Back") }
+            Text(stringResource(R.string.ui_camera_needed))
+            Button({ ask.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.ui_allow_camera)) }
+            OutlinedButton(onDone) { Text(stringResource(R.string.ui_back)) }
         }
         return
     }
@@ -114,7 +114,7 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
                         shooting = false
                     }
                 }
-                override fun onError(e: ImageCaptureException) { shooting = false; error = "Couldn't take photo. Try again." }
+                override fun onError(e: ImageCaptureException) { shooting = false; error = ctx.getString(R.string.ui_err_photo) }
             },
         )
     }
@@ -138,9 +138,9 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
             if (type == CaptureType.Book) Text(stringResource(R.string.scan_book_hint), color = androidx.compose.ui.graphics.Color.White)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton({ flash = !flash }) { Text(if (flash) "Flash on" else "Flash off") }
-                Button(::shoot, enabled = !shooting) { Text(if (shooting) "…" else "Capture") }
-                Button(onDone) { Text("Done ($count)") }
+                OutlinedButton({ flash = !flash }) { Text(stringResource(if (flash) R.string.ui_flash_on else R.string.ui_flash_off)) }
+                Button(::shoot, enabled = !shooting) { Text(if (shooting) "…" else stringResource(R.string.ui_capture)) }
+                Button(onDone) { Text(stringResource(R.string.ui_done_count, count)) }
             }
         }
     }

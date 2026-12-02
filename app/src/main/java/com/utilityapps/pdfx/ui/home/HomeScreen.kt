@@ -1,6 +1,8 @@
 package com.utilityapps.pdfx.ui.home
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,20 +55,20 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("") }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onOpenFile) }
     val shown = remember(tools, query) { searchTools(tools, query) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Image(painterResource(R.drawable.ic_logo), null, Modifier.size(36.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            FilledTonalButton({ open.launch(arrayOf("application/pdf")) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.home_open_pdf)) }
         }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
             placeholder = { Text(stringResource(R.string.home_search)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) })
         if (query.isBlank() && recents.isNotEmpty()) {
             Text(stringResource(R.string.home_recent), style = MaterialTheme.typography.titleMedium)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(recents, key = { it.path }) { f ->
-                    AssistChip({ onOpenFile(f.uri()) }, { Text(f.name, maxLines = 1) }, Modifier.widthIn(max = 220.dp).heightIn(min = 48.dp))
-                }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(recents, key = { it.path }) { f -> RecentCard(f) { onOpenFile(f.uri()) } }
             }
         }
         if (shown.isEmpty()) Text(stringResource(R.string.home_no_tools), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -109,7 +111,7 @@ fun MainShell(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var recents by remember { mutableStateOf(emptyList<LibFile>()) }
-    LaunchedEffect(tab) { recents = repo.list(recentsOnly = true, limit = 10) }
+    LaunchedEffect(tab) { recents = repo.list(recentsOnly = true, limit = 20).filter { java.io.File(it.path).exists() }.take(10) }
     Scaffold(
         floatingActionButton = {
             ExtendedFloatingActionButton(text = { Text(stringResource(R.string.nav_scan)) }, icon = { Icon(painterResource(R.drawable.ic_ocr), null) }, onClick = onScan)

@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import com.utilityapps.pdfx.R
+import com.utilityapps.pdfx.engine.PdfEngine
 import com.utilityapps.pdfx.engine.PdfPages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,9 +61,9 @@ fun rememberPdfPages(file: File): PdfPages? {
 
 /** Plain-language message for a failed edit. */
 fun editError(e: Throwable): String = when (e) {
-    is IllegalArgumentException -> e.message ?: "Invalid input."
-    is OutOfMemoryError -> "Not enough memory for this file."
-    else -> "Something went wrong. The file may be damaged or password protected."
+    is IllegalArgumentException -> e.message ?: PdfEngine.str(R.string.ui_err_invalid)
+    is OutOfMemoryError -> PdfEngine.str(R.string.ui_err_memory)
+    else -> PdfEngine.str(R.string.ui_err_edit_generic)
 }
 
 /** Runs [work] on IO with busy/error state; hands the error text to [onError]. */
@@ -95,11 +96,12 @@ val Palette = listOf(0xFFFFEB3B, 0xFFE53935, 0xFF1E88E5, 0xFF43A047, 0xFF000000)
 fun ColorRow(selected: Int, onPick: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Palette.forEach { c ->
+            val colourDesc = stringResource(R.string.ui_colour_n, Palette.indexOf(c) + 1)
             Box(
                 Modifier.size(48.dp).padding(6.dp).clip(CircleShape).background(Color(c))
                     .border(if (c == selected) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     .clickable { onPick(c) }
-                    .semantics { contentDescription = "Colour ${Palette.indexOf(c) + 1}" },
+                    .semantics { contentDescription = colourDesc },
             )
         }
     }

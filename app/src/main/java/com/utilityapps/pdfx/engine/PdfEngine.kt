@@ -41,6 +41,9 @@ object PdfEngine {
 
     private lateinit var app: Context
 
+    /** Resource string for messages that surface to the user via friendly()/editError(). */
+    fun str(@androidx.annotation.StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
+
     fun init(context: Context) {
         app = context.applicationContext
         PDFBoxResourceLoader.init(app)
@@ -191,7 +194,7 @@ object PdfEngine {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(file.path, it) }
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        val bmp = requireNotNull(BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })) { "Unreadable image: ${file.name}" }
+        val bmp = requireNotNull(BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })) { str(com.utilityapps.pdfx.R.string.ui_err_unreadable, file.name) }
         val degrees = exifDegrees(file)
         if (degrees == 0) return bmp
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
@@ -229,7 +232,7 @@ object PdfEngine {
     fun watermark(input: File, output: File, text: String) {
         load(input).use { doc ->
             val font = PDType1Font.HELVETICA_BOLD
-            require(try { font.encode(text); true } catch (e: Exception) { false }) { "Watermark supports Latin letters and digits only." }
+            require(try { font.encode(text); true } catch (e: Exception) { false }) { str(com.utilityapps.pdfx.R.string.ui_err_latin_wm) }
             val gs = PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.25f }
             for (page in doc.pages) {
                 val box = page.mediaBox
@@ -275,7 +278,7 @@ object PdfEngine {
     /** Margins are fractions (0..1) of the page trimmed from each side. Both CropBox and MediaBox are set so every viewer agrees. */
     // shortcut: margins are applied to the unrotated page; on rotated pages they land on different sides.
     fun crop(input: File, output: File, left: Float, top: Float, right: Float, bottom: Float) {
-        require(listOf(left, top, right, bottom).all { it in 0f..0.45f }) { "Each margin must be between 0 and 45 %." }
+        require(listOf(left, top, right, bottom).all { it in 0f..0.45f }) { str(com.utilityapps.pdfx.R.string.ui_err_margin_range) }
         load(input).use { doc ->
             for (page in doc.pages) {
                 val b = page.mediaBox
@@ -290,7 +293,7 @@ object PdfEngine {
     /** Stamps [sig] (transparent bitmap) on 1-based [pageNo]; [pos] 0 = bottom-right, 1 = bottom-left, 2 = centre. */
     fun sign(input: File, output: File, sig: Bitmap, pageNo: Int, pos: Int) {
         load(input).use { doc ->
-            require(pageNo in 1..doc.numberOfPages) { "Page must be between 1 and ${doc.numberOfPages}." }
+            require(pageNo in 1..doc.numberOfPages) { str(com.utilityapps.pdfx.R.string.ui_err_page_range, doc.numberOfPages) }
             val page = doc.getPage(pageNo - 1)
             val box = page.mediaBox
             val w = min(180f, box.width / 2)
@@ -365,7 +368,7 @@ object PdfEngine {
     fun stampText(input: File, output: File, text: String, pos: Int) {
         load(input).use { doc ->
             val font = PDType1Font.HELVETICA
-            require(try { font.encode(text); true } catch (e: Exception) { false }) { "Text supports Latin letters and digits only." }
+            require(try { font.encode(text); true } catch (e: Exception) { false }) { str(com.utilityapps.pdfx.R.string.ui_err_latin_text) }
             val size = 12f
             val w = font.getStringWidth(text) / 1000 * size
             for (page in doc.pages) {

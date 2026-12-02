@@ -1,6 +1,9 @@
 package com.utilityapps.pdfx.ui
 
 import android.net.Uri
+import com.utilityapps.pdfx.files.persistRecent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.annotation.StringRes
 import com.utilityapps.pdfx.R
 import androidx.activity.compose.BackHandler
@@ -119,7 +122,10 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
                 onScan = { onScreen(Screen.ToolRun(Tool.Scan)) },
             )
             is Screen.Viewer -> {
-                LaunchedEffect(screen.uri) { repo.record(screen.uri.toString(), screen.uri.lastPathSegment ?: "PDF") }
+                LaunchedEffect(screen.uri) {
+                    val f = withContext(Dispatchers.IO) { runCatching { ctx.persistRecent(screen.uri) }.getOrNull() }
+                    if (f != null) repo.record(f.absolutePath, f.name, f.length())
+                }
                 ViewerScreen(screen.uri, lastPageStore = remember { SharedPrefsLastPageStore(ctx) }) { onScreen(Screen.Home) }
             }
             is Screen.ToolRun -> ToolScreen(screen.tool, screen.uris, { onScreen(Screen.Home) }) { onScreen(Screen.Viewer(it)) }

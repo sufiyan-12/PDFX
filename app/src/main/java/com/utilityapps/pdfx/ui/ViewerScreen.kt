@@ -102,7 +102,7 @@ private class Sel(val page: Int, val range: IntRange, val text: String)
 fun ViewerScreen(uri: Uri, onPickTool: ((Uri) -> Unit)? = null, lastPageStore: LastPageStore? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val store = lastPageStore ?: remember { SharedPrefsLastPageStore(ctx) }
-    val title = remember(uri) { runCatching { ctx.displayName(uri) }.getOrDefault("PDF") }
+    val title = remember(uri) { runCatching { ctx.displayName(uri) }.getOrDefault(ctx.getString(R.string.ui_pdf_default)) }
     var src by remember { mutableStateOf<File?>(null) }
     var viewer by remember { mutableStateOf<ViewerDoc?>(null) }
     var needPassword by remember { mutableStateOf(false) }
@@ -121,7 +121,7 @@ fun ViewerScreen(uri: Uri, onPickTool: ((Uri) -> Unit)? = null, lastPageStore: L
             failed = true
         }
     }
-    DisposableEffect(viewer) { onDispose { viewer?.close() } }
+    DisposableEffect(viewer) { val v = viewer; onDispose { v?.close() } }
 
     val doc = viewer
     if (doc != null) {

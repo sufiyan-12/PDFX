@@ -63,3 +63,17 @@ fun formatSize(bytes: Long): String = when {
     bytes >= 1 shl 10 -> "%.0f KB".format(bytes / 1024.0)
     else -> "$bytes B"
 }
+
+/** Keeps a private copy of an opened PDF so Recents still opens after SAF grants lapse. Newest 20 are kept. */
+fun Context.persistRecent(uri: Uri): File {
+    val root = File(filesDir, "recents").apply { mkdirs() }
+    uri.path?.takeIf { uri.scheme == "file" }?.let { File(it) }?.takeIf { it.parentFile?.parentFile == root }?.let { return it.also { f -> f.setLastModified(System.currentTimeMillis()) } }
+    val dest = File(File(root, uri.toString().hashCode().toUInt().toString()).apply { mkdirs() }, displayName(uri).replace('/', '_'))
+    if (!dest.exists()) {
+        val input = checkNotNull(contentResolver.openInputStream(uri)) { "Can't open file" }
+        input.use { i -> dest.outputStream().use { i.copyTo(it) } }
+    }
+    dest.setLastModified(System.currentTimeMillis())
+    root.listFiles()?.sortedByDescending { d -> d.listFiles()?.maxOfOrNull { it.lastModified() } ?: 0L }?.drop(20)?.forEach { it.deleteRecursively() }
+    return dest
+}
