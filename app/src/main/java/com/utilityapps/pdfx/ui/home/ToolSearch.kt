@@ -1,12 +1,11 @@
 package com.utilityapps.pdfx.ui.home
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.ui.graphics.vector.ImageVector
+
+import androidx.annotation.DrawableRes
 
 enum class ToolCategory { SCAN, ORGANIZE, OPTIMIZE, CONVERT_TO, CONVERT_FROM, EDIT, SIGN_FORMS, SECURITY, OCR, IMAGE }
 
-data class ToolItem(val id: String, val label: String, val category: ToolCategory, val icon: ImageVector, val keywords: List<String> = emptyList())
+data class ToolItem(val id: String, val label: String, val category: ToolCategory, @DrawableRes val icon: Int, val keywords: List<String> = emptyList())
 
 /** Keyed by Tool enum name so no enum import is needed. Unknown names should default to EDIT. */
 val DEFAULT_TOOL_CATEGORIES: Map<String, ToolCategory> = mapOf(

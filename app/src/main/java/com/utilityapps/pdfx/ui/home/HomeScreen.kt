@@ -1,6 +1,7 @@
 package com.utilityapps.pdfx.ui.home
 
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,18 +10,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,8 +55,12 @@ fun HomeScreen(
     var query by remember { mutableStateOf("") }
     val shown = remember(tools, query) { searchTools(tools, query) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, shape = RoundedCornerShape(28.dp),
-            placeholder = { Text(stringResource(R.string.home_search)) }, leadingIcon = { Icon(Icons.Default.Search, null) })
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Image(painterResource(R.drawable.ic_logo), null, Modifier.size(36.dp))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+        }
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
+            placeholder = { Text(stringResource(R.string.home_search)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) })
         if (query.isBlank() && recents.isNotEmpty()) {
             Text(stringResource(R.string.home_recent), style = MaterialTheme.typography.titleMedium)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,7 +87,7 @@ fun HomeScreen(
 private fun ToolTile(t: ToolItem, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.heightIn(min = 48.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(56.dp).background(tint.copy(alpha = 0.15f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-            Icon(t.icon, null, tint = tint)
+            Icon(painterResource(t.icon), null, tint = tint)
         }
         Text(t.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
@@ -112,14 +112,14 @@ fun MainShell(
     LaunchedEffect(tab) { recents = repo.list(recentsOnly = true, limit = 10) }
     Scaffold(
         floatingActionButton = {
-            ExtendedFloatingActionButton(text = { Text(stringResource(R.string.nav_scan)) }, icon = { Icon(Icons.Default.DocumentScanner, null) }, onClick = onScan)
+            ExtendedFloatingActionButton(text = { Text(stringResource(R.string.nav_scan)) }, icon = { Icon(painterResource(R.drawable.ic_ocr), null) }, onClick = onScan)
         },
         floatingActionButtonPosition = FabPosition.End,
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Default.Home, null) }, label = { Text(stringResource(R.string.nav_home)) })
-                NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Default.List, null) }, label = { Text(stringResource(R.string.nav_files)) })
-                NavigationBarItem(tab == 2, { tab = 2 }, { Icon(Icons.Default.Settings, null) }, label = { Text(stringResource(R.string.nav_settings)) })
+                NavigationBarItem(tab == 0, { tab = 0 }, { Icon(painterResource(R.drawable.ic_home), null) }, label = { Text(stringResource(R.string.nav_home)) })
+                NavigationBarItem(tab == 1, { tab = 1 }, { Icon(painterResource(R.drawable.ic_folder), null) }, label = { Text(stringResource(R.string.nav_files)) })
+                NavigationBarItem(tab == 2, { tab = 2 }, { Icon(painterResource(R.drawable.ic_settings), null) }, label = { Text(stringResource(R.string.nav_settings)) })
             }
         },
     ) { pad ->

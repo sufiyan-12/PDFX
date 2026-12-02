@@ -1,8 +1,6 @@
 package com.utilityapps.pdfx.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.ui.home.DEFAULT_TOOL_CATEGORIES
 import com.utilityapps.pdfx.ui.home.ToolCategory
 import com.utilityapps.pdfx.ui.home.ToolItem
@@ -16,26 +14,58 @@ private val NEW_CATEGORIES = mapOf(
     "ReplaceText" to ToolCategory.EDIT, "FlattenAnnots" to ToolCategory.EDIT, "FillForm" to ToolCategory.SIGN_FORMS,
 )
 
-private val TOOL_ICONS: Map<String, ImageVector> = mapOf(
-    "Merge" to Icons.Default.MergeType, "Split" to Icons.Default.CallSplit, "Organize" to Icons.Default.GridView,
-    "Compress" to Icons.Default.Compress, "ImagesToPdf" to Icons.Default.PhotoLibrary, "PdfToImages" to Icons.Default.Image,
-    "Scan" to Icons.Default.DocumentScanner, "Camera" to Icons.Default.PhotoCamera, "ExtractText" to Icons.Default.TextSnippet,
-    "QrScan" to Icons.Default.QrCodeScanner, "Watermark" to Icons.Default.WaterDrop, "PageNumbers" to Icons.Default.Tag,
-    "RotateAll" to Icons.Default.RotateRight, "RemovePages" to Icons.Default.Delete, "ExtractPages" to Icons.Default.FileCopy,
-    "Reverse" to Icons.Default.SwapVert, "ResizePages" to Icons.Default.AspectRatio, "Repair" to Icons.Default.Build,
-    "Grayscale" to Icons.Default.InvertColors, "Flatten" to Icons.Default.Layers, "Metadata" to Icons.Default.Info,
-    "PdfToText" to Icons.Default.Notes, "ExtractImages" to Icons.Default.Collections, "AddText" to Icons.Default.TextFields,
-    "ConvertImage" to Icons.Default.Transform, "Crop" to Icons.Default.Crop, "Sign" to Icons.Default.Draw,
-    "Lock" to Icons.Default.Lock, "Unlock" to Icons.Default.LockOpen, "SplitModes" to Icons.Default.ContentCut,
-    "InsertPages" to Icons.Default.NoteAdd, "DuplicatePage" to Icons.Default.ContentCopy, "NUp" to Icons.Default.ViewModule,
-    "Sanitize" to Icons.Default.CleaningServices, "Permissions" to Icons.Default.AdminPanelSettings, "TextToPdf" to Icons.Default.Description,
-    "CompressImage" to Icons.Default.PhotoSizeSelectLarge, "ResizeImage" to Icons.Default.PhotoSizeSelectLarge, "RotateCropImage" to Icons.Default.Flip,
-    "PdfToLongImage" to Icons.Default.ViewDay, "Annotate" to Icons.Default.Highlight, "AddImage" to Icons.Default.AddPhotoAlternate,
-    "Shapes" to Icons.Default.Category, "Stamp" to Icons.Default.Approval, "ReplaceText" to Icons.Default.FindReplace,
-    "FillForm" to Icons.Default.EditNote, "FlattenAnnots" to Icons.Default.Layers, "Redact" to Icons.Default.HideSource,
+private val TOOL_ICONS: Map<String, Int> = mapOf(
+    "Merge" to R.drawable.ic_merge,
+    "Split" to R.drawable.ic_split,
+    "Organize" to R.drawable.ic_organize,
+    "Compress" to R.drawable.ic_compress,
+    "ImagesToPdf" to R.drawable.ic_images_to_pdf,
+    "PdfToImages" to R.drawable.ic_image,
+    "Scan" to R.drawable.ic_ocr,
+    "Camera" to R.drawable.ic_camera,
+    "ExtractText" to R.drawable.ic_text_box,
+    "QrScan" to R.drawable.ic_qr,
+    "Watermark" to R.drawable.ic_watermark,
+    "PageNumbers" to R.drawable.ic_page_numbers,
+    "RotateAll" to R.drawable.ic_rotate,
+    "RemovePages" to R.drawable.ic_delete,
+    "ExtractPages" to R.drawable.ic_files,
+    "Reverse" to R.drawable.ic_reverse,
+    "ResizePages" to R.drawable.ic_resize,
+    "Repair" to R.drawable.ic_repair,
+    "Grayscale" to R.drawable.ic_grayscale,
+    "Flatten" to R.drawable.ic_layers,
+    "Metadata" to R.drawable.ic_info,
+    "PdfToText" to R.drawable.ic_text_file,
+    "ExtractImages" to R.drawable.ic_images,
+    "AddText" to R.drawable.ic_add_text,
+    "ConvertImage" to R.drawable.ic_convert,
+    "Crop" to R.drawable.ic_crop,
+    "Sign" to R.drawable.ic_sign,
+    "Lock" to R.drawable.ic_lock,
+    "Unlock" to R.drawable.ic_unlock,
+    "SplitModes" to R.drawable.ic_cut,
+    "InsertPages" to R.drawable.ic_insert_page,
+    "DuplicatePage" to R.drawable.ic_duplicate,
+    "NUp" to R.drawable.ic_nup,
+    "Sanitize" to R.drawable.ic_sanitize,
+    "Permissions" to R.drawable.ic_permissions,
+    "TextToPdf" to R.drawable.ic_document,
+    "CompressImage" to R.drawable.ic_image_size,
+    "ResizeImage" to R.drawable.ic_image_size,
+    "RotateCropImage" to R.drawable.ic_flip,
+    "PdfToLongImage" to R.drawable.ic_long_image,
+    "Annotate" to R.drawable.ic_annotate,
+    "AddImage" to R.drawable.ic_add_image,
+    "Shapes" to R.drawable.ic_shapes,
+    "Stamp" to R.drawable.ic_stamp,
+    "ReplaceText" to R.drawable.ic_replace_text,
+    "FillForm" to R.drawable.ic_form,
+    "FlattenAnnots" to R.drawable.ic_layers,
+    "Redact" to R.drawable.ic_redact,
 )
 
 fun defaultToolItem(name: String, label: String): ToolItem {
     val cat = DEFAULT_TOOL_CATEGORIES[name] ?: NEW_CATEGORIES[name] ?: ToolCategory.EDIT
-    return ToolItem(name, label, cat, TOOL_ICONS[name] ?: Icons.Default.Description)
+    return ToolItem(name, label, cat, TOOL_ICONS[name] ?: R.drawable.ic_document)
 }

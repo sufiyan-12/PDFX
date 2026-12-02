@@ -3,7 +3,6 @@ package com.utilityapps.pdfx
 import com.utilityapps.pdfx.data.formatFileName
 import com.utilityapps.pdfx.data.ftsQuery
 import com.utilityapps.pdfx.ui.home.*
-import androidx.compose.ui.graphics.vector.ImageVector
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,7 +25,7 @@ class HomeLogicTest {
     }
 
     private fun item(id: String, label: String, kw: List<String> = emptyList()) =
-        ToolItem(id, label, ToolCategory.EDIT, unsafeIcon, kw)
+        ToolItem(id, label, ToolCategory.EDIT, 0, kw)
 
     @Test fun toolSearchRanksAndHindi() {
         val tools = listOf(item("Split", "Split PDF"), item("Merge", "Merge PDFs", listOf("combine")), item("Compress", "Compress PDF"))
@@ -38,5 +37,4 @@ class HomeLogicTest {
     }
 
     // Icon is never touched by the search logic.
-    private val unsafeIcon: ImageVector get() = ImageVector.Builder(defaultWidth = androidx.compose.ui.unit.Dp(1f), defaultHeight = androidx.compose.ui.unit.Dp(1f), viewportWidth = 1f, viewportHeight = 1f).build()
 }
