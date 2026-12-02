@@ -34,6 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
+import com.utilityapps.pdfx.ui.components.PdfxSheet
+import com.utilityapps.pdfx.ui.components.PrimaryButton
+import androidx.compose.foundation.layout.padding
 import com.utilityapps.pdfx.engine.edit.AnnotEngine
 import com.utilityapps.pdfx.engine.edit.Mark
 import com.utilityapps.pdfx.engine.edit.NRect
@@ -131,13 +134,10 @@ fun AnnotateScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit) {
         ) { Text(stringResource(if (busy) R.string.edit_working else R.string.edit_save)) }
     }
     noteAt?.let { at ->
-        AlertDialog(
-            onDismissRequest = { noteAt = null },
-            title = { Text(stringResource(R.string.annot_note)) },
-            text = { OutlinedTextField(noteText, { noteText = it }, label = { Text(stringResource(R.string.annot_note_hint)) }) },
-            confirmButton = { TextButton(onClick = { if (noteText.isNotBlank()) commit(marks + Mark.Note(page + 1, at.x, at.y, noteText)); noteAt = null }) { Text(stringResource(R.string.edit_add)) } },
-            dismissButton = { TextButton(onClick = { noteAt = null }) { Text(stringResource(R.string.edit_cancel)) } },
-        )
+        PdfxSheet({ noteAt = null }, stringResource(R.string.annot_note)) {
+            OutlinedTextField(noteText, { noteText = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.annot_note_hint)) })
+            PrimaryButton(stringResource(R.string.edit_add), { if (noteText.isNotBlank()) commit(marks + Mark.Note(page + 1, at.x, at.y, noteText)); noteAt = null }, Modifier.padding(top = 12.dp))
+        }
     }
 }
 

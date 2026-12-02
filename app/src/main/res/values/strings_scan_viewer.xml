@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sv_gallery">Pick from gallery</string>
+    <string name="sv_pages_title">Captured pages</string>
+    <string name="sv_pages_empty">No pages captured yet.</string>
+    <string name="sv_shutter">Take photo</string>
+    <string name="sv_read_mode">Reading mode</string>
+    <string name="sv_flash">Flash</string>
+</resources>
