@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_back">पीछे</string>
+    <string name="edit_save">कॉपी सहेजें</string>
+    <string name="edit_undo">पूर्ववत</string>
+    <string name="edit_redo">फिर से करें</string>
+    <string name="annot_title">PDF पर निशान लगाएँ</string>
+    <string name="annot_highlight">हाइलाइट</string>
+    <string name="annot_pen">पेन</string>
+    <string name="annot_eraser">रबर</string>
+    <string name="annot_note">नोट</string>
+    <string name="form_title">फ़ॉर्म भरें</string>
+    <string name="red_title">छिपाएँ (रिडैक्ट)</string>
+    <string name="red_apply">छिपाएँ</string>
+    <string name="place_stamp">स्टैम्प लगाएँ</string>
+    <string name="place_replace">टेक्स्ट बदलें</string>
+</resources>
