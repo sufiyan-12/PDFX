@@ -56,6 +56,33 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import com.utilityapps.pdfx.files.copyToCache
+import com.utilityapps.pdfx.ui.components.PdfxSheet
+import com.utilityapps.pdfx.ui.components.PrimaryButton
+import com.utilityapps.pdfx.ui.theme.PdfxTheme
 
 /** Full-screen CameraX capture. Each photo is a JPEG in cache (with EXIF orientation) handed to [onCaptured]. */
 @Composable
@@ -89,6 +116,12 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
     var shooting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val shots = remember { mutableStateListOf<File>() }
+    var pages by remember { mutableStateOf(false) }
+    val capture: (File) -> Unit = { shots += it; onCaptured(it) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u ->
+        if (u != null) scope.launch { runCatching { withContext(Dispatchers.IO) { ctx.copyToCache(u) } }.onSuccess(capture).onFailure { error = ctx.getString(R.string.ui_err_photo) } }
+    }
     fun shoot() {
         shooting = true; error = null
         val file = File(dir, "photo_${System.currentTimeMillis()}.jpg")
@@ -98,7 +131,7 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
             ContextCompat.getMainExecutor(ctx),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    if (type != CaptureType.Book) { shooting = false; onCaptured(file); return }
+                    if (type != CaptureType.Book) { shooting = false; capture(file); return }
                     // Book: one shot -> two pages, split at the gutter.
                     scope.launch {
                         val pages = try {
@@ -110,7 +143,7 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
                                 }.also { bmp.recycle() }
                             }
                         } catch (e: Exception) { error = ctx.getString(R.string.scan_failed); null }
-                        pages?.forEach(onCaptured)
+                        pages?.forEach(capture)
                         shooting = false
                     }
                 }
@@ -119,29 +152,59 @@ fun CameraCapture(count: Int, onCaptured: (File) -> Unit, initialType: CaptureTy
         )
     }
 
-    Box(Modifier.fillMaxSize()) {
-        // PreviewView + controller give tap-to-focus and pinch-zoom for free.
-        AndroidView({ PreviewView(it).apply { this.controller = controller } }, Modifier.fillMaxSize())
-        if (type == CaptureType.IdCard || type == CaptureType.BusinessCard) {
-            Box(Modifier.align(Alignment.Center).padding(24.dp).fillMaxWidth().aspectRatio(if (type == CaptureType.IdCard) 1.586f else 1.75f)
-                .border(BorderStroke(2.dp, MaterialTheme.colorScheme.primary), MaterialTheme.shapes.medium)
-                .semantics { contentDescription = ctx.getString(R.string.scan_card_guide) })
+    val primary = PdfxTheme.colors.primary
+    val white = Color.White
+
+    Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onDone) { Icon(painterResource(R.drawable.ic_sv_back), stringResource(R.string.ui_back), tint = white) }
+            Spacer(Modifier.weight(1f))
+            IconButton({ flash = !flash }) { Icon(painterResource(if (flash) R.drawable.ic_sv_flash else R.drawable.ic_sv_flash_off), stringResource(if (flash) R.string.ui_flash_on else R.string.ui_flash_off), tint = if (flash) primary else white) }
         }
-        Row(Modifier.align(Alignment.TopCenter).statusBarsPadding().horizontalScroll(rememberScrollState()).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
+            // PreviewView + controller give tap-to-focus and pinch-zoom for free.
+            AndroidView({ PreviewView(it).apply { this.controller = controller } }, Modifier.fillMaxSize())
+            Canvas(Modifier.fillMaxSize().padding(20.dp)) {
+                val l = 28.dp.toPx(); val st = Stroke(4.dp.toPx(), cap = StrokeCap.Round); val w = size.width; val h = size.height
+                listOf(Offset(0f, 0f) to (1f to 1f), Offset(w, 0f) to (-1f to 1f), Offset(0f, h) to (1f to -1f), Offset(w, h) to (-1f to -1f)).forEach { (o, d) ->
+                    drawLine(primary, o, Offset(o.x + d.first * l, o.y), st.width, st.cap); drawLine(primary, o, Offset(o.x, o.y + d.second * l), st.width, st.cap)
+                }
+            }
+            if (type == CaptureType.IdCard || type == CaptureType.BusinessCard) {
+                Box(Modifier.align(Alignment.Center).padding(24.dp).fillMaxWidth().aspectRatio(if (type == CaptureType.IdCard) 1.586f else 1.75f)
+                    .border(BorderStroke(2.dp, primary), RoundedCornerShape(12.dp))
+                    .semantics { contentDescription = ctx.getString(R.string.scan_card_guide) })
+            }
+            if (type == CaptureType.Book) Text(stringResource(R.string.scan_book_hint), Modifier.align(Alignment.BottomCenter).padding(12.dp), color = white)
+        }
+        error?.let { Text(it, Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             // Document uses the ML Kit scanner elsewhere, so it is not offered here.
             listOf(CaptureType.Whiteboard to R.string.scan_type_whiteboard, CaptureType.Book to R.string.scan_type_book,
                 CaptureType.IdCard to R.string.scan_type_id, CaptureType.BusinessCard to R.string.scan_type_business).forEach { (t, label) ->
-                FilterChip(type == t, { type = t }, { Text(stringResource(label)) }, Modifier.semantics { contentDescription = ctx.getString(R.string.scan_capture_type) })
+                FilterChip(type == t, { type = t }, { Text(stringResource(label)) }, Modifier.semantics { contentDescription = ctx.getString(R.string.scan_capture_type) },
+                    colors = FilterChipDefaults.filterChipColors(labelColor = white, selectedContainerColor = primary, selectedLabelColor = PdfxTheme.colors.onPrimary),
+                    border = FilterChipDefaults.filterChipBorder(true, type == t, borderColor = Color(0x55FFFFFF), selectedBorderColor = primary))
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (type == CaptureType.Book) Text(stringResource(R.string.scan_book_hint), color = androidx.compose.ui.graphics.Color.White)
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton({ flash = !flash }) { Text(stringResource(if (flash) R.string.ui_flash_on else R.string.ui_flash_off)) }
-                Button(::shoot, enabled = !shooting) { Text(if (shooting) "…" else stringResource(R.string.ui_capture)) }
-                Button(onDone) { Text(stringResource(R.string.ui_done_count, count)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ pick.launch("image/*") }, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_image), stringResource(R.string.sv_gallery), tint = white, modifier = Modifier.size(30.dp)) }
+            Box(Modifier.size(76.dp).border(4.dp, primary, CircleShape).padding(7.dp).clip(CircleShape).background(if (shooting) Color.Gray else white)
+                .clickable(enabled = !shooting, onClickLabel = stringResource(R.string.sv_shutter)) { shoot() })
+            Box(Modifier.size(56.dp).border(2.dp, white, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable { pages = true }
+                .semantics { contentDescription = ctx.getString(R.string.sv_pages_title) }, contentAlignment = Alignment.Center) {
+                Text("$count", color = white, style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+    if (pages) PdfxSheet({ pages = false }, stringResource(R.string.sv_pages_title), tall = true) {
+        if (shots.isEmpty()) Text(stringResource(R.string.sv_pages_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            shots.forEachIndexed { i, f ->
+                val bmp by produceState<ImageBitmap?>(null, f) { value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = 8 })?.asImageBitmap() } }
+                bmp?.let { Image(it, stringResource(R.string.viewer_page_desc, i + 1), Modifier.height(120.dp).clip(RoundedCornerShape(12.dp))) }
+            }
+        }
+        PrimaryButton(stringResource(R.string.ui_done_count, count), { pages = false; onDone() })
     }
 }

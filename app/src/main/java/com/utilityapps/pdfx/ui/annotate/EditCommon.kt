@@ -18,6 +18,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.res.painterResource
+import com.utilityapps.pdfx.ui.theme.PdfxTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -77,7 +82,8 @@ fun CoroutineScope.runEdit(setBusy: (Boolean) -> Unit, onError: (String?) -> Uni
 @Composable
 fun EditScaffold(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text(title) }, navigationIcon = { TextButton(onClick = onBack, modifier = Modifier.size(width = 72.dp, height = 48.dp)) { Text(stringResource(R.string.edit_back)) } })
+        TopAppBar(title = { Text(title) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
+            navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_sv_back), stringResource(R.string.edit_back)) } })
     }) { pad -> Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
 }
 
@@ -99,7 +105,7 @@ fun ColorRow(selected: Int, onPick: (Int) -> Unit) {
             val colourDesc = stringResource(R.string.ui_colour_n, Palette.indexOf(c) + 1)
             Box(
                 Modifier.size(48.dp).padding(6.dp).clip(CircleShape).background(Color(c))
-                    .border(if (c == selected) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    .border(if (c == selected) 3.dp else 1.dp, if (c == selected) PdfxTheme.colors.primary else MaterialTheme.colorScheme.outline, CircleShape)
                     .clickable { onPick(c) }
                     .semantics { contentDescription = colourDesc },
             )

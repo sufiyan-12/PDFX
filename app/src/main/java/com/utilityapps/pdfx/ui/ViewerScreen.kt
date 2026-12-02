@@ -25,8 +25,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TopAppBarDefaults
+import com.utilityapps.pdfx.ui.components.ActionSheet
+import com.utilityapps.pdfx.ui.components.ChoiceSheet
+import com.utilityapps.pdfx.ui.components.SheetAction
+import com.utilityapps.pdfx.ui.theme.PdfxTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -92,7 +95,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private enum class ReadMode { Normal, Night, Sepia }
-private enum class Sheet { None, Thumbs, Toc, Go }
+private enum class Sheet { None, Thumbs, Toc, Go, Mode }
 private class Hit(val page: Int, val range: IntRange)
 private class Sel(val page: Int, val range: IntRange, val text: String)
 
@@ -129,7 +132,7 @@ fun ViewerScreen(uri: Uri, onPickTool: ((Uri) -> Unit)? = null, lastPageStore: L
         return
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(title, maxLines = 1) }, navigationIcon = { Glyph("←", stringResource(R.string.viewer_back), onBack) })
+        TopAppBar(title = { Text(title, maxLines = 1) }, navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_back), onBack) })
     }) { pad ->
         Box(Modifier.padding(pad).padding(16.dp)) { Text(stringResource(if (failed) R.string.viewer_error_open else R.string.viewer_loading)) }
     }
@@ -198,27 +201,12 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
                 if (!searched) "" else if (hits.isEmpty()) stringResource(R.string.viewer_no_hits) else stringResource(R.string.viewer_hits, cur + 1, hits.size),
                 { step(-1) }, { step(1) }, { searching = false; hits = emptyList(); searched = false },
             ) else TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
                 title = { Text(title, maxLines = 1) },
-                navigationIcon = { Glyph("←", stringResource(R.string.viewer_back), onBack) },
+                navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_back), onBack) },
                 actions = {
-                    Glyph("🔍", stringResource(R.string.viewer_search)) { searching = true }
-                    Box {
-                        Glyph("⋮", stringResource(R.string.viewer_more)) { menu = true }
-                        DropdownMenu(menu, { menu = false }) {
-                            @Composable fun item(res: Int, run: () -> Unit) = DropdownMenuItem({ Text(stringResource(res)) }, { menu = false; run() })
-                            item(R.string.viewer_go_to_page) { sheet = Sheet.Go }
-                            item(R.string.viewer_pages) { sheet = Sheet.Thumbs }
-                            item(R.string.viewer_contents) {
-                                sheet = Sheet.Toc
-                                if (toc == null) scope.launch { toc = withContext(Dispatchers.IO) { runCatching { doc.toc() }.getOrDefault(emptyList()) } }
-                            }
-                            item(if (mode == ReadMode.Night) R.string.viewer_normal else R.string.viewer_night) { mode = if (mode == ReadMode.Night) ReadMode.Normal else ReadMode.Night }
-                            item(if (mode == ReadMode.Sepia) R.string.viewer_normal else R.string.viewer_sepia) { mode = if (mode == ReadMode.Sepia) ReadMode.Normal else ReadMode.Sepia }
-                            item(R.string.viewer_print) { ctx.printPdf(doc.file, title) }
-                            item(R.string.viewer_share) { scope.launch { shareOriginal(ctx, original) } }
-                            if (onPickTool != null) item(R.string.viewer_edit_with_tool) { onPickTool(uri) }
-                        }
-                    }
+                    Glyph(R.drawable.ic_search, stringResource(R.string.viewer_search)) { searching = true }
+                    Glyph(R.drawable.ic_sv_more, stringResource(R.string.viewer_more)) { menu = true }
                 },
             )
         },
@@ -275,7 +263,22 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
         }
     }
 
+    if (menu) ActionSheet(null, buildList {
+        add(SheetAction(R.drawable.ic_insert_page, stringResource(R.string.viewer_go_to_page)) { sheet = Sheet.Go })
+        add(SheetAction(R.drawable.ic_images, stringResource(R.string.viewer_pages)) { sheet = Sheet.Thumbs })
+        add(SheetAction(R.drawable.ic_document, stringResource(R.string.viewer_contents)) {
+            sheet = Sheet.Toc
+            if (toc == null) scope.launch { toc = withContext(Dispatchers.IO) { runCatching { doc.toc() }.getOrDefault(emptyList()) } }
+        })
+        add(SheetAction(R.drawable.ic_grayscale, stringResource(R.string.sv_read_mode)) { sheet = Sheet.Mode })
+        add(SheetAction(R.drawable.ic_document, stringResource(R.string.viewer_print)) { ctx.printPdf(doc.file, title) })
+        add(SheetAction(R.drawable.ic_sv_share, stringResource(R.string.viewer_share)) { scope.launch { shareOriginal(ctx, original) } })
+        if (onPickTool != null) add(SheetAction(R.drawable.ic_annotate, stringResource(R.string.viewer_edit_with_tool)) { onPickTool(uri) })
+    }) { menu = false }
     when (sheet) {
+        Sheet.Mode -> ChoiceSheet(stringResource(R.string.sv_read_mode), ReadMode.entries, mode,
+            { ctx.getString(when (it) { ReadMode.Normal -> R.string.viewer_normal; ReadMode.Night -> R.string.viewer_night; ReadMode.Sepia -> R.string.viewer_sepia }) },
+            { mode = it }, { sheet = Sheet.None })
         Sheet.Thumbs -> ThumbSheet(doc, ::goTo) { sheet = Sheet.None }
         Sheet.Toc -> TocSheet(toc, ::goTo) { sheet = Sheet.None }
         Sheet.Go -> GoToDialog(count, ::goTo) { sheet = Sheet.None }

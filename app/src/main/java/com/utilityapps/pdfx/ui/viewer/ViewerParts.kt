@@ -18,7 +18,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.painterResource
+import com.utilityapps.pdfx.ui.components.PdfxSheet
+import com.utilityapps.pdfx.ui.components.PrimaryButton
+import com.utilityapps.pdfx.ui.theme.PdfxTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,28 +55,29 @@ import com.utilityapps.pdfx.engine.render.ViewerDoc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Text-glyph icon button (48dp) so we need no icon library. */
+/** 48dp vector icon button. */
 @Composable
-fun Glyph(glyph: String, desc: String, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.semantics { contentDescription = desc }) { Text(glyph, style = MaterialTheme.typography.titleLarge) }
+fun Glyph(@androidx.annotation.DrawableRes icon: Int, desc: String, onClick: () -> Unit) {
+    IconButton(onClick) { Icon(painterResource(icon), desc) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchBar(query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, status: String, onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
     TopAppBar(
-        navigationIcon = { Glyph("←", stringResource(R.string.viewer_close), onClose) },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
+        navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_close), onClose) },
         title = {
             OutlinedTextField(
-                query, onQuery, Modifier.fillMaxWidth(), singleLine = true,
+                query, onQuery, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(24.dp),
                 placeholder = { Text(stringResource(R.string.viewer_search_hint)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onSearch() }),
             )
         },
         actions = {
             Text(status, style = MaterialTheme.typography.labelMedium)
-            Glyph("▲", stringResource(R.string.viewer_prev), onPrev)
-            Glyph("▼", stringResource(R.string.viewer_next), onNext)
+            Glyph(R.drawable.ic_sv_up, stringResource(R.string.viewer_prev), onPrev)
+            Glyph(R.drawable.ic_sv_down, stringResource(R.string.viewer_next), onNext)
         },
     )
 }
@@ -78,8 +85,7 @@ fun SearchBar(query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, st
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThumbSheet(doc: ViewerDoc, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(stringResource(R.string.viewer_pages), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+    PdfxSheet(onDismiss, stringResource(R.string.viewer_pages), tall = true) {
         LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.heightIn(max = 480.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items((0 until doc.renderer.count).toList()) { i ->
@@ -98,8 +104,7 @@ fun ThumbSheet(doc: ViewerDoc, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TocSheet(toc: List<TocItem>?, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(stringResource(R.string.viewer_contents), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+    PdfxSheet(onDismiss, stringResource(R.string.viewer_contents), tall = true) {
         when {
             toc == null -> Text(stringResource(R.string.viewer_loading), Modifier.padding(16.dp))
             toc.isEmpty() -> Text(stringResource(R.string.viewer_no_toc), Modifier.padding(16.dp))
@@ -119,37 +124,25 @@ fun TocSheet(toc: List<TocItem>?, onPick: (Int) -> Unit, onDismiss: () -> Unit) 
 fun GoToDialog(pageCount: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val n = text.toIntOrNull()?.takeIf { it in 1..pageCount }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.viewer_go_to_page)) },
-        text = {
-            OutlinedTextField(text, { text = it.filter(Char::isDigit).take(6) }, singleLine = true,
-                label = { Text(stringResource(R.string.viewer_page_hint, pageCount)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { n?.let { onGo(it - 1) } }))
-        },
-        confirmButton = { TextButton(onClick = { n?.let { onGo(it - 1) } }, enabled = n != null) { Text(stringResource(R.string.viewer_go)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.viewer_cancel)) } },
-    )
+    PdfxSheet(onDismiss, stringResource(R.string.viewer_go_to_page)) {
+        OutlinedTextField(text, { text = it.filter(Char::isDigit).take(6) }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.viewer_page_hint, pageCount)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { n?.let { onGo(it - 1) } }))
+        PrimaryButton(stringResource(R.string.viewer_go), { n?.let { onGo(it - 1) } }, Modifier.padding(top = 12.dp), enabled = n != null)
+    }
 }
 
 @Composable
 fun PasswordDialog(wrong: Boolean, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
     var pw by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.viewer_password_title)) },
-        text = {
-            Column {
-                OutlinedTextField(pw, { pw = it }, singleLine = true, label = { Text(stringResource(R.string.viewer_password_label)) },
-                    visualTransformation = PasswordVisualTransformation(), isError = wrong,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { onSubmit(pw) }))
-                Text(stringResource(if (wrong) R.string.viewer_password_wrong else R.string.viewer_password_note), Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodySmall, color = if (wrong) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSubmit(pw) }, enabled = pw.isNotEmpty()) { Text(stringResource(R.string.viewer_unlock)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.viewer_cancel)) } },
-    )
+    PdfxSheet(onCancel, stringResource(R.string.viewer_password_title)) {
+        OutlinedTextField(pw, { pw = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.viewer_password_label)) },
+            visualTransformation = PasswordVisualTransformation(), isError = wrong,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { onSubmit(pw) }))
+        Text(stringResource(if (wrong) R.string.viewer_password_wrong else R.string.viewer_password_note), Modifier.padding(vertical = 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = if (wrong) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        PrimaryButton(stringResource(R.string.viewer_unlock), { onSubmit(pw) }, enabled = pw.isNotEmpty())
+    }
 }
