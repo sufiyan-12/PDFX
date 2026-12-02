@@ -22,8 +22,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.utilityapps.pdfx.data.LibraryRepo
+import com.utilityapps.pdfx.engine.edit.RedactorProvider
+import com.utilityapps.pdfx.engine.ml.OcrIndexer
+import com.utilityapps.pdfx.engine.ml.ScanIndex
+import com.utilityapps.pdfx.ui.viewer.SharedPrefsLastPageStore
+import com.utilityapps.pdfx.ui.home.MainShell
+import com.utilityapps.pdfx.ui.settings.Onboarding
+import com.utilityapps.pdfx.ui.settings.SettingsStore
+import com.utilityapps.pdfx.ui.settings.isDark
+import com.utilityapps.pdfx.ui.theme.PDFXTheme
 
-enum class Pick { PDFS, PDF, IMAGES, CAMERA, PDF_OR_IMAGE, CODE, NONE }
+enum class Pick { PDFS, PDF, IMAGES, CAMERA, PDF_OR_IMAGE, CODE, TEXT, NONE }
 
 enum class Tool(val label: String, val pick: Pick) {
     Merge("Merge PDFs", Pick.PDFS),
@@ -55,6 +70,25 @@ enum class Tool(val label: String, val pick: Pick) {
     Sign("Sign PDF", Pick.PDF),
     Lock("Lock PDF", Pick.PDF),
     Unlock("Unlock PDF", Pick.PDF),
+    SplitModes("Split by pages / size / bookmarks", Pick.PDF),
+    InsertPages("Insert blank page", Pick.PDF),
+    DuplicatePage("Duplicate page", Pick.PDF),
+    NUp("Multiple pages per sheet", Pick.PDF),
+    Sanitize("Remove scripts and attachments", Pick.PDF),
+    Permissions("Restrict print / copy / edit", Pick.PDF),
+    TextToPdf("Text to PDF", Pick.TEXT),
+    CompressImage("Compress image to size", Pick.IMAGES),
+    ResizeImage("Resize image", Pick.IMAGES),
+    RotateCropImage("Rotate / flip image", Pick.IMAGES),
+    PdfToLongImage("PDF to long image", Pick.PDF),
+    Annotate("Annotate PDF", Pick.PDF),
+    AddImage("Add image / signature", Pick.PDF),
+    Shapes("Draw shapes", Pick.PDF),
+    Stamp("Stamp PDF", Pick.PDF),
+    ReplaceText("Replace text", Pick.PDF),
+    FillForm("Fill form", Pick.PDF),
+    FlattenAnnots("Flatten annotations", Pick.PDF),
+    Redact("Redact", Pick.PDF),
 }
 
 sealed interface Screen {
@@ -65,36 +99,28 @@ sealed interface Screen {
 
 @Composable
 fun App(screen: Screen, onScreen: (Screen) -> Unit) {
-    BackHandler(screen != Screen.Home) { onScreen(Screen.Home) }
-    when (screen) {
-        Screen.Home -> Home(onScreen)
-        is Screen.Viewer -> ViewerScreen(screen.uri) { onScreen(Screen.Home) }
-        is Screen.ToolRun -> ToolScreen(screen.tool, screen.uris, { onScreen(Screen.Home) }) { onScreen(Screen.Viewer(it)) }
-    }
-}
-
-@Composable
-private fun Home(onScreen: (Screen) -> Unit) {
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { onScreen(Screen.Viewer(it)) }
-    }
-    Scaffold { pad ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.padding(pad).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Button(onClick = { open.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text("Open a PDF")
-                }
+    val ctx = LocalContext.current
+    val repo = remember { LibraryRepo(ctx) }
+    val store = remember { SettingsStore(ctx) }
+    val s by store.settings.collectAsState()
+    LaunchedEffect(Unit) { RedactorProvider.redactor = NormalisedRedactor }
+    LaunchedEffect(Unit) { ScanIndex.indexer = object : OcrIndexer { override suspend fun index(path: String, text: String) = repo.indexText(path, text) } }
+    PDFXTheme(darkTheme = s.isDark(), dynamicColor = s.dynamicColor) {
+        if (!s.onboarded) { Onboarding(onDone = { store.update { it.copy(onboarded = true) } }); return@PDFXTheme }
+        BackHandler(screen != Screen.Home) { onScreen(Screen.Home) }
+        when (screen) {
+            Screen.Home -> MainShell(
+                tools = remember { Tool.entries.map { defaultToolItem(it.name, it.label) } },
+                repo = repo, settings = store,
+                onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it))) },
+                onOpenFile = { onScreen(Screen.Viewer(it)) },
+                onScan = { onScreen(Screen.ToolRun(Tool.Scan)) },
+            )
+            is Screen.Viewer -> {
+                LaunchedEffect(screen.uri) { repo.record(screen.uri.toString(), screen.uri.lastPathSegment ?: "PDF") }
+                ViewerScreen(screen.uri, lastPageStore = remember { SharedPrefsLastPageStore(ctx) }) { onScreen(Screen.Home) }
             }
-            items(Tool.entries) { tool ->
-                Card(Modifier.fillMaxWidth().height(96.dp).clickable { onScreen(Screen.ToolRun(tool)) }) {
-                    Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { Text(tool.label) }
-                }
-            }
+            is Screen.ToolRun -> ToolScreen(screen.tool, screen.uris, { onScreen(Screen.Home) }) { onScreen(Screen.Viewer(it)) }
         }
     }
 }

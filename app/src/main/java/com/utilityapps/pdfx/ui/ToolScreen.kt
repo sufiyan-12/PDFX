@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,6 +82,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.utilityapps.pdfx.engine.convert.*
+import com.utilityapps.pdfx.engine.edit.AnnotEngine
+import com.utilityapps.pdfx.engine.optimize.compressDeep
+import com.utilityapps.pdfx.engine.organize.*
+import com.utilityapps.pdfx.engine.security.*
+import com.utilityapps.pdfx.ui.annotate.*
 
 private fun friendly(e: Exception): String = when (e) {
     is InvalidPasswordException -> "Password required or incorrect."
@@ -141,6 +148,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
 
     val pickPdfs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { add(it) }
     val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> add(listOf(u)) } }
+    val pickText = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> add(listOf(u)) } }
     val pickImages = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { add(it) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         val f = toSave
@@ -170,6 +178,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         Pick.PDF -> pickPdf.launch(arrayOf("application/pdf"))
         Pick.IMAGES -> pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         Pick.CAMERA -> capturing = true
+        Pick.TEXT -> pickText.launch(arrayOf("text/plain"))
         Pick.PDF_OR_IMAGE -> pickPdf.launch(arrayOf("application/pdf", "image/*"))
         // Google code scanner: no CAMERA permission, UI provided by Play services.
         Pick.CODE -> GmsBarcodeScanning.getClient(ctx).startScan()
@@ -197,7 +206,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 Tool.Organize -> { require(pages.isNotEmpty()) { "Keep at least one page." }; listOf(File(out, "${base}_organized.pdf").also { PdfEngine.organize(src!!, pages, it) }) }
                 Tool.Compress -> {
                     val target = targetKb.trim().takeIf { it.isNotEmpty() }?.let { requireNotNull(it.toLongOrNull()) { "Target size must be a number (KB)." } * 1024 }
-                    listOf(File(out, "${base}_compressed.pdf").also { PdfEngine.compress(src!!, it, level, target) })
+                    listOf(File(out, "${base}_compressed.pdf").also { compressDeep(src!!, it, level, target) })
                 }
                 Tool.ImagesToPdf, Tool.Camera -> {
                     require(files.isNotEmpty()) { "Add at least one image." }
@@ -247,7 +256,19 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                     listOf(File(out, "${base}_signed.pdf").also { PdfEngine.sign(src!!, it, renderSignature(strokes.toList()), page, signPos) })
                 }
                 Tool.Unlock -> listOf(File(out, "${base}_unlocked.pdf").also { PdfEngine.unlock(src!!, it, password) })
-                Tool.Scan, Tool.QrScan -> emptyList()
+                Tool.SplitModes -> splitPages(src!!, SplitOptions(SplitKind.entries[choice], ranges.toIntOrNull()?.coerceAtLeast(1) ?: 2, ranges.toIntOrNull()?.coerceAtLeast(1) ?: 5), out)
+                Tool.InsertPages -> listOf(File(out, "${base}_inserted.pdf").also { insertPages(src!!, null, (ranges.toIntOrNull() ?: 1) - 1, it) })
+                Tool.DuplicatePage -> listOf(File(out, "${base}_dup.pdf").also { duplicatePage(src!!, it, (ranges.toIntOrNull() ?: 1) - 1) })
+                Tool.NUp -> listOf(File(out, "${base}_nup.pdf").also { nUp(src!!, it, listOf(2, 4, 6, 9)[choice]) })
+                Tool.Sanitize -> listOf(File(out, "${base}_clean.pdf").also { sanitize(src!!, it, SanitizeOptions(links = choice == 1, annotations = choice == 1, formFields = choice == 1)) })
+                Tool.Permissions -> { require(password.isNotEmpty()) { "Enter an owner password." }; listOf(File(out, "${base}_restricted.pdf").also { setPermissions(src!!, it, password, allowPrint = choice == 1, allowCopy = false, allowEdit = false) }) }
+                Tool.TextToPdf -> listOf(File(out, "$base.pdf").also { TextToPdf.convert(src!!, it) })
+                Tool.CompressImage -> { require(files.isNotEmpty()) { "Add at least one image." }; val kb = listOf(20, 50, 100, 200, 500, 1024)[choice]; files.map { f -> File(out, "${f.nameWithoutExtension}_${kb}kb.jpg").also { ImageTools.compressToSize(f, it, kb * 1024L) } } }
+                Tool.ResizeImage -> { require(files.isNotEmpty()) { "Add at least one image." }; val px = requireNotNull(ranges.toIntOrNull()?.takeIf { it > 0 }) { "Longest side must be a number of pixels." }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.resize(f, it, ResizeSpec.LongestSide(px)) } } }
+                Tool.RotateCropImage -> { require(files.isNotEmpty()) { "Add at least one image." }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.transform(f, it, rotate = if (choice < 3) listOf(90, 180, 270)[choice] else 0, flip = if (choice == 3) Flip.HORIZONTAL else if (choice == 4) Flip.VERTICAL else Flip.NONE) } } }
+                Tool.PdfToLongImage -> PdfLongImage.render(src!!, out, base)
+                Tool.FlattenAnnots -> listOf(File(out, "${base}_flat.pdf").also { AnnotEngine.flatten(src!!, it) })
+                Tool.Annotate, Tool.AddImage, Tool.Shapes, Tool.Stamp, Tool.ReplaceText, Tool.FillForm, Tool.Redact, Tool.Scan, Tool.QrScan -> emptyList()
             }
         }
     }
@@ -263,6 +284,21 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         return
     }
 
+    val editDone: (File) -> Unit = { results = listOf(it) }
+    if (results.isEmpty() && files.isNotEmpty() && tool in EDIT_TOOLS) {
+        val f = files.first()
+        when (tool) {
+            Tool.Annotate -> AnnotateScreen(f, editDone, onBack)
+            Tool.AddImage -> PlaceScreen(f, PlaceMode.Image, editDone, onBack)
+            Tool.Shapes -> PlaceScreen(f, PlaceMode.Shape, editDone, onBack)
+            Tool.Stamp -> PlaceScreen(f, PlaceMode.Stamp, editDone, onBack)
+            Tool.ReplaceText -> PlaceScreen(f, PlaceMode.ReplaceText, editDone, onBack)
+            Tool.FillForm -> FormScreen(f, editDone, onBack)
+            Tool.Redact -> RedactScreen(f, editDone, onBack)
+            else -> Unit
+        }
+        return
+    }
     Scaffold(topBar = {
         TopAppBar(title = { Text(tool.label) }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } })
     }) { pad ->
@@ -343,6 +379,8 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
     }
 }
 
+private val EDIT_TOOLS = setOf(Tool.Annotate, Tool.AddImage, Tool.Shapes, Tool.Stamp, Tool.ReplaceText, Tool.FillForm, Tool.Redact)
+
 private suspend fun loadPages(file: File) = withContext(Dispatchers.IO) { PdfPages(file).use { p -> List(p.count) { PageEdit(it, 0) } } }
 
 @Composable
@@ -403,6 +441,21 @@ private fun Options(
         Tool.Crop -> OutlinedTextField(ranges, setRanges, label = { Text("Trim % : 5 (all sides) or left,top,right,bottom") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Tool.Sign -> OutlinedTextField(ranges, setRanges, label = { Text("Page to sign (default 1)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Tool.Watermark -> OutlinedTextField(password, setPassword, label = { Text("Watermark text (e.g. CONFIDENTIAL)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.SplitModes -> {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Every N", "Odd/even", "By size", "Bookmarks").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+            if (choice == 0 || choice == 2) OutlinedTextField(ranges, setRanges, label = { Text(if (choice == 0) "Pages per file (default 2)" else "Max MB per file (default 5)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        Tool.InsertPages, Tool.DuplicatePage -> OutlinedTextField(ranges, setRanges, label = { Text("Page number (default 1)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.NUp -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(2, 4, 6, 9).forEachIndexed { i, n -> FilterChip(choice == i, { setChoice(i) }, { Text("$n per sheet") }) } }
+        Tool.Sanitize -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Scripts and attachments", "Also links, notes, fields").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+        Tool.Permissions -> {
+            OutlinedTextField(password, setPassword, label = { Text("Owner password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("No printing", "Allow printing").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
+            Text("Copying and editing are blocked.")
+        }
+        Tool.CompressImage -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("20 KB", "50 KB", "100 KB", "200 KB", "500 KB", "1 MB").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text("Under $l") }) } }
+        Tool.ResizeImage -> OutlinedTextField(ranges, setRanges, label = { Text("Longest side in px, e.g. 1024") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Tool.RotateCropImage -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("90° right", "180°", "90° left", "Flip left-right", "Flip up-down").forEachIndexed { i, l -> FilterChip(choice == i, { setChoice(i) }, { Text(l) }) } }
         else -> Unit
     }
 }

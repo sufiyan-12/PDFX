@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
             if (tool != null) screen = Screen.ToolRun(tool) else route(intent)
         }
         enableEdgeToEdge()
-        setContent { PDFXTheme { App(screen) { screen = it } } }
+        setContent { App(screen) { screen = it } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
