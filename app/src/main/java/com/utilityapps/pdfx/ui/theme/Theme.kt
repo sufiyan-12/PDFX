@@ -1,58 +1,46 @@
 package com.utilityapps.pdfx.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.utilityapps.pdfx.ui.settings.ThemeMode
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+private val LocalPdfxColors = staticCompositionLocalOf { ThemeMode.LIGHT.colors(false) }
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
-)
+/** Brand colours the Material scheme has no slot for (hero gradient). Use PdfxTheme.colors.hero for headers. */
+object PdfxTheme {
+    val colors: PdfxColors @Composable get() = LocalPdfxColors.current
+}
 
 @Composable
-fun PDFXTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
+fun PDFXTheme(mode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = false, content: @Composable () -> Unit) {
+    val base = mode.colors(isSystemInDarkTheme())
+    // Dynamic colour only re-tints primary, so every theme keeps its own hero gradient and surfaces.
+    val dyn = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val ctx = LocalContext.current
+        if (base.isDark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+    } else null
+    val p = base.copy(primary = dyn?.primary ?: base.primary, onPrimary = dyn?.onPrimary ?: base.onPrimary)
+    val scheme = (if (p.isDark) darkColorScheme() else lightColorScheme()).copy(
+        primary = p.primary, onPrimary = p.onPrimary, primaryContainer = p.surfaceVariant, onPrimaryContainer = p.text,
+        secondaryContainer = p.surfaceVariant, onSecondaryContainer = p.text,
+        background = p.background, onBackground = p.text, surface = p.surface, onSurface = p.text,
+        surfaceVariant = p.surfaceVariant, onSurfaceVariant = p.textSecondary,
+        surfaceContainer = p.surface, surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surfaceVariant, surfaceContainerLow = p.background,
+        outline = p.outline, outlineVariant = p.outline, error = p.danger,
     )
+    CompositionLocalProvider(LocalPdfxColors provides p) {
+        MaterialTheme(scheme, shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), typography = Typography, content = content)
+    }
 }

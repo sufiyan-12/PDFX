@@ -110,4 +110,5 @@
     <string name="ui_err_page_range">Page must be between 1 and %1$d.</string>
     <string name="ui_err_margin_range" formatted="false">Each margin must be between 0 and 45 %.</string>
     <string name="home_open_pdf">Open PDF</string>
+    <string name="nav_tools">Tools</string>
 </resources>

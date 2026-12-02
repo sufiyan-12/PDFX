@@ -29,7 +29,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
 
         Section(R.string.settings_theme)
         Chips(ThemeMode.entries, s.theme, { store.update { c -> c.copy(theme = it) } }) {
-            stringResource(when (it) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark })
+            stringResource(when (it) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark; else -> R.string.theme_system })
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_dynamic), Modifier.weight(1f))

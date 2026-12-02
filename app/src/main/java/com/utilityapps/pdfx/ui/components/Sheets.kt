@@ -1,0 +1,87 @@
+package com.utilityapps.pdfx.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.utilityapps.pdfx.ui.theme.PdfxTheme
+
+/** Every picker, menu, confirm and option form in the app is one of these. [tall] opens full height (long lists). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PdfxSheet(onDismiss: () -> Unit, title: String? = null, tall: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = tall), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+            content()
+        }
+    }
+}
+
+data class SheetAction(@DrawableRes val icon: Int, val label: String, val danger: Boolean = false, val onClick: () -> Unit)
+
+/** Icon + label rows; tapping runs the action and closes the sheet. */
+@Composable
+fun ActionSheet(title: String?, actions: List<SheetAction>, onDismiss: () -> Unit) = PdfxSheet(onDismiss, title) {
+    actions.forEach { a ->
+        val tint = if (a.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip12().clickable { onDismiss(); a.onClick() }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(painterResource(a.icon), null, tint = tint)
+            Text(a.label, color = tint, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+/** Radio list; [sub] is an optional second line ("Bigger size, better quality"). Selecting closes the sheet. */
+@Composable
+fun <T> ChoiceSheet(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, onDismiss: () -> Unit, sub: ((T) -> String?)? = null) = PdfxSheet(onDismiss, title) {
+    options.forEach { o ->
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip12().clickable { onSelect(o); onDismiss() }, verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(o == selected, null, Modifier.padding(end = 12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label(o), style = MaterialTheme.typography.bodyLarge)
+                sub?.invoke(o)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+    }
+}
+
+/** Title + message + confirm/cancel, as a sheet (replaces AlertDialog). */
+@Composable
+fun ConfirmSheet(title: String, message: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, danger: Boolean = false) = PdfxSheet(onDismiss, title) {
+    Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(12.dp))
+    PrimaryButton(confirm, { onDismiss(); onConfirm() }, danger = danger)
+}
+
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false) {
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, shape = RoundedCornerShape(16.dp),
+        colors = if (danger) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors()) { Text(text, style = MaterialTheme.typography.titleMedium) }
+}
+
+/** Rounded coloured square holding a tool/category icon. */
+@Composable
+fun IconTile(@DrawableRes icon: Int, tint: Color, size: Dp = 52.dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).background(tint.copy(alpha = 0.14f), RoundedCornerShape(size / 3.2f)), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(size / 2), tint = tint)
+    }
+}
+
+/** Header strip filled with the theme's hero gradient; content is drawn on top in white. */
+@Composable
+fun HeroBox(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.background(PdfxTheme.colors.hero, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)), content = content)
+}
+
+private fun Modifier.clip12() = this.then(Modifier.clip(RoundedCornerShape(12.dp)))

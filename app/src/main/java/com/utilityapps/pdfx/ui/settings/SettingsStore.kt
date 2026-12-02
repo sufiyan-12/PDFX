@@ -7,13 +7,14 @@ import com.utilityapps.pdfx.data.DEFAULT_NAME_PATTERN
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** System/Light/Dark use the Emerald brand; the rest are named palettes (see ui/theme/Palettes.kt). */
+enum class ThemeMode { SYSTEM, LIGHT, DARK, BLACK, PURPLE, CORAL, OCEAN, AURORA }
 enum class Quality { LOW, MEDIUM, HIGH }
 enum class PageSize { A4, LETTER, FIT }
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     val compression: Quality = Quality.MEDIUM,
     val dpi: Int = 150,
     val pageSize: PageSize = PageSize.A4,
@@ -50,10 +51,3 @@ class SettingsStore(context: Context) {
     }
 }
 
-/** Use: val s by store.settings.collectAsState(); PDFXTheme(darkTheme = s.isDark(), dynamicColor = s.dynamicColor) { ... } */
-@Composable
-fun Settings.isDark(): Boolean = when (theme) {
-    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
-}

@@ -37,10 +37,8 @@ import com.utilityapps.pdfx.engine.edit.RedactorProvider
 import com.utilityapps.pdfx.engine.ml.OcrIndexer
 import com.utilityapps.pdfx.engine.ml.ScanIndex
 import com.utilityapps.pdfx.ui.viewer.SharedPrefsLastPageStore
-import com.utilityapps.pdfx.ui.home.MainShell
 import com.utilityapps.pdfx.ui.settings.Onboarding
 import com.utilityapps.pdfx.ui.settings.SettingsStore
-import com.utilityapps.pdfx.ui.settings.isDark
 import com.utilityapps.pdfx.ui.theme.PDFXTheme
 
 enum class Pick { PDFS, PDF, IMAGES, CAMERA, PDF_OR_IMAGE, CODE, TEXT, NONE }
@@ -110,7 +108,7 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
     val s by store.settings.collectAsState()
     LaunchedEffect(Unit) { RedactorProvider.redactor = NormalisedRedactor }
     LaunchedEffect(Unit) { ScanIndex.indexer = object : OcrIndexer { override suspend fun index(path: String, text: String) = repo.indexText(path, text) } }
-    PDFXTheme(darkTheme = s.isDark(), dynamicColor = s.dynamicColor) {
+    PDFXTheme(s.theme, s.dynamicColor) {
         if (!s.onboarded) { Onboarding(onDone = { store.update { it.copy(onboarded = true) } }); return@PDFXTheme }
         BackHandler(screen != Screen.Home) { onScreen(Screen.Home) }
         when (screen) {
@@ -119,7 +117,6 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
                 repo = repo, settings = store,
                 onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it))) },
                 onOpenFile = { onScreen(Screen.Viewer(it)) },
-                onScan = { onScreen(Screen.ToolRun(Tool.Scan)) },
             )
             is Screen.Viewer -> {
                 LaunchedEffect(screen.uri) {
