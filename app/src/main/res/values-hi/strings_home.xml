@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">होम</string>
+    <string name="nav_files">फ़ाइलें</string>
+    <string name="nav_settings">सेटिंग्स</string>
+    <string name="nav_scan">स्कैन</string>
+    <string name="home_search">टूल खोजें</string>
+    <string name="home_recent">हाल की फ़ाइलें</string>
+    <string name="home_no_tools">कोई टूल नहीं मिला</string>
+    <string name="cat_scan">स्कैन</string>
+    <string name="cat_organize">व्यवस्थित करें</string>
+    <string name="cat_optimize">छोटा और ऑप्टिमाइज़ करें</string>
+    <string name="cat_convert_to">PDF में बदलें</string>
+    <string name="cat_convert_from">PDF से बदलें</string>
+    <string name="cat_edit">संपादित करें</string>
+    <string name="cat_sign">हस्ताक्षर और फ़ॉर्म</string>
+    <string name="cat_security">सुरक्षा</string>
+    <string name="cat_ocr">OCR</string>
+    <string name="cat_image">इमेज टूल</string>
+
+    <string name="library_search">नाम और टेक्स्ट खोजें</string>
+    <string name="library_empty">अभी कोई फ़ाइल नहीं। आपकी खोली या बनाई फ़ाइलें यहाँ दिखेंगी।</string>
+    <string name="sort_date">हाल की</string>
+    <string name="sort_name">नाम</string>
+    <string name="sort_size">आकार</string>
+    <string name="filter_favorites">पसंदीदा</string>
+    <string name="cd_favorite">पसंदीदा</string>
+    <string name="cd_rename">नाम बदलें</string>
+    <string name="cd_delete">हटाएं</string>
+    <string name="move_to_folder">फ़ोल्डर में ले जाएं</string>
+    <string name="delete">हटाएं</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="ok">ठीक है</string>
+    <string name="reset">रीसेट</string>
+    <string name="delete_title">%1$s हटाएं?</string>
+    <string name="delete_body_library">फ़ाइल इस फ़ोन से हटा दी जाएगी।</string>
+    <string name="delete_body_index">केवल इस सूची से हटेगी। मूल फ़ाइल को छुआ नहीं जाएगा।</string>
+
+    <string name="settings_theme">थीम</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="settings_dynamic">Material You रंग इस्तेमाल करें</string>
+    <string name="settings_compression">डिफ़ॉल्ट कंप्रेशन</string>
+    <string name="q_low">छोटी फ़ाइल</string>
+    <string name="q_medium">संतुलित</string>
+    <string name="q_high">सर्वश्रेष्ठ गुणवत्ता</string>
+    <string name="settings_dpi">इमेज एक्सपोर्ट गुणवत्ता (DPI)</string>
+    <string name="settings_page_size">डिफ़ॉल्ट पेज साइज़</string>
+    <string name="size_a4">A4</string>
+    <string name="size_letter">लेटर</string>
+    <string name="size_fit">इमेज के अनुसार</string>
+    <string name="settings_name_pattern">फ़ाइल नाम पैटर्न</string>
+    <string name="settings_name_example">उदाहरण: %1$s</string>
+    <string name="settings_clear_cache">कैश साफ़ करें</string>
+    <string name="settings_cache_cleared">कैश साफ़ हो गया</string>
+    <string name="privacy_line">सब कुछ आपके फ़ोन में ही रहता है।</string>
+
+    <string name="ob1_title">सब कुछ आपके फ़ोन में रहता है</string>
+    <string name="ob1_body">कोई अकाउंट नहीं, कोई अपलोड नहीं। आपके दस्तावेज़ सिर्फ़ इसी फ़ोन पर प्रोसेस होते हैं।</string>
+    <string name="ob2_title">सभी PDF टूल एक जगह</string>
+    <string name="ob2_body">जोड़ें, बांटें, छोटा करें, साइन करें, लॉक करें और बहुत कुछ, बस दो टैप में।</string>
+    <string name="ob3_title">स्कैन करें और खोजें</string>
+    <string name="ob3_body">बीच के बटन से कागज़ स्कैन करें और फ़ाइलों को उनके अंदर के शब्दों से खोजें।</string>
+    <string name="ob_next">आगे</string>
+    <string name="ob_skip">छोड़ें</string>
+    <string name="ob_start">शुरू करें</string>
+</resources>
