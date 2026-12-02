@@ -1,74 +1,134 @@
 package com.utilityapps.pdfx.ui.settings
 
 import android.content.Context
-import android.widget.Toast
+import android.text.format.Formatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
-import com.utilityapps.pdfx.data.formatFileName
 import com.utilityapps.pdfx.data.DEFAULT_NAME_PATTERN
+import com.utilityapps.pdfx.data.formatFileName
+import com.utilityapps.pdfx.ui.components.*
+import com.utilityapps.pdfx.ui.theme.PdfxTheme
+import com.utilityapps.pdfx.ui.theme.colors
 
 private fun clearCache(c: Context) = c.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+private fun cacheSize(c: Context) = c.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private enum class SRow { THEME, PAGE, DPI, COMPRESSION, PATTERN, CACHE, PRIVACY, ABOUT, PRO }
+
+private fun themeName(m: ThemeMode) = when (m) {
+    ThemeMode.SYSTEM -> R.string.fs_theme_system; ThemeMode.LIGHT -> R.string.fs_theme_light; ThemeMode.DARK -> R.string.fs_theme_dark
+    ThemeMode.BLACK -> R.string.fs_theme_black; ThemeMode.PURPLE -> R.string.fs_theme_purple; ThemeMode.CORAL -> R.string.fs_theme_coral
+    ThemeMode.OCEAN -> R.string.fs_theme_ocean; ThemeMode.AURORA -> R.string.fs_theme_aurora
+}
+private fun qualityName(q: Quality) = when (q) { Quality.LOW -> R.string.q_low; Quality.MEDIUM -> R.string.q_medium; Quality.HIGH -> R.string.q_high }
+private fun sizeName(p: PageSize) = when (p) { PageSize.A4 -> R.string.size_a4; PageSize.LETTER -> R.string.size_letter; PageSize.FIT -> R.string.size_fit }
+
+/** Settings: a PDFX Pro banner and grouped rows; every row opens a bottom sheet. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
     val s by store.settings.collectAsState()
     val ctx = LocalContext.current
-    val cleared = stringResource(R.string.settings_cache_cleared)
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var open by remember { mutableStateOf<SRow?>(null) }
+    var cacheVersion by remember { mutableIntStateOf(0) }
+    val cache = remember(cacheVersion) { Formatter.formatShortFileSize(ctx, cacheSize(ctx)) }
+    val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "1.0" }
+    fun upd(f: (Settings) -> Settings) = store.update(f)
+
+    @Composable fun row(icon: Int, label: Int, value: String?, r: SRow) =
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = r }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(label), Modifier.weight(1f))
+            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium)
-
-        Section(R.string.settings_theme)
-        Chips(ThemeMode.entries, s.theme, { store.update { c -> c.copy(theme = it) } }) {
-            stringResource(when (it) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark; else -> R.string.theme_system })
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PdfxTheme.colors.hero).clickable { open = SRow.PRO }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(painterResource(R.drawable.ic_fs_crown), null, Modifier.size(32.dp), tint = Color.White)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.fs_pro), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.fs_pro_sub), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = Color.White)
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.settings_dynamic), Modifier.weight(1f))
-            Switch(s.dynamicColor, { store.update { c -> c.copy(dynamicColor = it) } })
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
+            row(R.drawable.ic_fs_palette, R.string.fs_appearance, stringResource(themeName(s.theme)), SRow.THEME)
+            row(R.drawable.ic_document, R.string.settings_page_size, stringResource(sizeName(s.pageSize)), SRow.PAGE)
+            row(R.drawable.ic_image_size, R.string.settings_dpi, "${s.dpi} DPI", SRow.DPI)
+            row(R.drawable.ic_compress, R.string.settings_compression, stringResource(qualityName(s.compression)), SRow.COMPRESSION)
+            row(R.drawable.ic_fs_edit, R.string.settings_name_pattern, null, SRow.PATTERN)
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Icon(painterResource(R.drawable.ic_layers), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.fs_autosave), Modifier.weight(1f))
+                Switch(s.autoSave, { upd { c -> c.copy(autoSave = it) } })
+            }
         }
-
-        Section(R.string.settings_compression)
-        Chips(Quality.entries, s.compression, { store.update { c -> c.copy(compression = it) } }) {
-            stringResource(when (it) { Quality.LOW -> R.string.q_low; Quality.MEDIUM -> R.string.q_medium; Quality.HIGH -> R.string.q_high })
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
+            row(R.drawable.ic_folder, R.string.fs_storage, cache, SRow.CACHE)
+            row(R.drawable.ic_lock, R.string.fs_privacy, null, SRow.PRIVACY)
+            row(R.drawable.ic_info, R.string.fs_about, "v$version", SRow.ABOUT)
         }
-        Section(R.string.settings_dpi)
-        Chips(DPI_CHOICES, s.dpi, { store.update { c -> c.copy(dpi = it) } }) { "$it" }
-        Section(R.string.settings_page_size)
-        Chips(PageSize.entries, s.pageSize, { store.update { c -> c.copy(pageSize = it) } }) {
-            stringResource(when (it) { PageSize.A4 -> R.string.size_a4; PageSize.LETTER -> R.string.size_letter; PageSize.FIT -> R.string.size_fit })
-        }
-
-        Section(R.string.settings_name_pattern)
-        OutlinedTextField(
-            s.namePattern, { v -> store.update { it.copy(namePattern = v) } }, Modifier.fillMaxWidth(), singleLine = true,
-            supportingText = { Text(stringResource(R.string.settings_name_example, formatFileName(s.namePattern))) },
-            trailingIcon = { TextButton({ store.update { it.copy(namePattern = DEFAULT_NAME_PATTERN) } }) { Text(stringResource(R.string.reset)) } },
-        )
-
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton({ clearCache(ctx); Toast.makeText(ctx, cleared, Toast.LENGTH_SHORT).show() }, Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.settings_clear_cache))
-        }
-        Text(stringResource(R.string.privacy_line), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
 
-@Composable
-private fun Section(res: Int) = Text(stringResource(res), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> Chips(items: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.forEach { FilterChip(it == selected, { onSelect(it) }, { Text(label(it)) }, Modifier.heightIn(min = 48.dp)) }
+    val close = { open = null }
+    when (open) {
+        SRow.THEME -> PdfxSheet(close, stringResource(R.string.fs_appearance), tall = true) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 4) {
+                ThemeMode.entries.forEach { m ->
+                    val c = m.colors(false)
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { upd { it.copy(theme = m) } }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(56.dp).clip(CircleShape).background(c.hero).border(if (m == s.theme) 3.dp else 1.dp, if (m == s.theme) c.primary else c.outline, CircleShape), Alignment.BottomEnd) {
+                            Box(Modifier.size(22.dp).clip(CircleShape).background(c.primary), Alignment.Center) {
+                                if (m == s.theme) Icon(painterResource(R.drawable.ic_fs_check), null, Modifier.size(14.dp), tint = c.onPrimary)
+                            }
+                        }
+                        Text(stringResource(themeName(m)), style = MaterialTheme.typography.labelSmall, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.settings_dynamic), Modifier.weight(1f))
+                Switch(s.dynamicColor, { upd { c -> c.copy(dynamicColor = it) } })
+            }
+        }
+        SRow.PAGE -> ChoiceSheet(stringResource(R.string.settings_page_size), PageSize.entries, s.pageSize, { ctx.getString(sizeName(it)) }, { upd { c -> c.copy(pageSize = it) } }, close)
+        SRow.DPI -> ChoiceSheet(stringResource(R.string.settings_dpi), DPI_CHOICES, s.dpi, { "$it DPI" }, { upd { c -> c.copy(dpi = it) } }, close)
+        SRow.COMPRESSION -> ChoiceSheet(stringResource(R.string.settings_compression), Quality.entries, s.compression, { ctx.getString(qualityName(it)) }, { upd { c -> c.copy(compression = it) } }, close)
+        SRow.PATTERN -> PdfxSheet(close, stringResource(R.string.settings_name_pattern)) {
+            OutlinedTextField(s.namePattern, { v -> upd { it.copy(namePattern = v) } }, Modifier.fillMaxWidth(), singleLine = true,
+                supportingText = { Text(stringResource(R.string.settings_name_example, formatFileName(s.namePattern))) },
+                trailingIcon = { TextButton({ upd { it.copy(namePattern = DEFAULT_NAME_PATTERN) } }) { Text(stringResource(R.string.reset)) } })
+            Spacer(Modifier.height(8.dp))
+            PrimaryButton(stringResource(R.string.ok), close)
+        }
+        SRow.CACHE -> ConfirmSheet(stringResource(R.string.fs_storage), stringResource(R.string.fs_clear_cache_msg), stringResource(R.string.settings_clear_cache),
+            { clearCache(ctx); cacheVersion++ }, close, danger = true)
+        SRow.PRIVACY -> PdfxSheet(close, stringResource(R.string.fs_privacy)) { Text(stringResource(R.string.fs_offline_line)) }
+        SRow.ABOUT -> PdfxSheet(close, stringResource(R.string.app_name)) {
+            Text(stringResource(R.string.fs_version, version), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.fs_offline_line), Modifier.padding(top = 8.dp))
+        }
+        SRow.PRO -> PdfxSheet(close, stringResource(R.string.fs_pro)) { Text(stringResource(R.string.fs_pro_sub)) } // UI only, no billing
+        null -> {}
     }
 }
