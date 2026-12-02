@@ -36,7 +36,7 @@ class SettingsStore(context: Context) {
     private fun read(): Settings {
         val d = Settings()
         return Settings(
-            enumOf("theme", d.theme, ThemeMode.entries.toTypedArray()), p.getBoolean("dynamic", d.dynamicColor),
+            enumOf("theme", d.theme, ThemeMode.entries.toTypedArray()), p.getBoolean("dynamic2", d.dynamicColor),
             enumOf("compression", d.compression, Quality.entries.toTypedArray()), p.getInt("dpi", d.dpi),
             enumOf("pageSize", d.pageSize, PageSize.entries.toTypedArray()),
             p.getString("pattern", null) ?: d.namePattern, p.getBoolean("onboarded", false), p.getBoolean("autoSave", d.autoSave),
@@ -45,7 +45,7 @@ class SettingsStore(context: Context) {
 
     fun update(f: (Settings) -> Settings) {
         val s = f(_s.value)
-        p.edit().putString("theme", s.theme.name).putBoolean("dynamic", s.dynamicColor).putString("compression", s.compression.name)
+        p.edit().putString("theme", s.theme.name).putBoolean("dynamic2", s.dynamicColor).putString("compression", s.compression.name)
             .putInt("dpi", s.dpi).putString("pageSize", s.pageSize.name).putString("pattern", s.namePattern)
             .putBoolean("onboarded", s.onboarded).putBoolean("autoSave", s.autoSave).apply()
         _s.value = s

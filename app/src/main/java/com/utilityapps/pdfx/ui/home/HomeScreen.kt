@@ -60,7 +60,7 @@ fun HomeScreen(
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onOpenFile) }
     val shown = remember(tools, query) { searchTools(tools, query) }
     val quick = remember(tools) { QUICK.mapNotNull { id -> tools.firstOrNull { it.id == id } } }
-    val onHero = PdfxTheme.colors.onPrimary
+    val onHero = androidx.compose.ui.graphics.Color.White
     Column(modifier.verticalScroll(rememberScrollState())) {
         HeroBox(Modifier.fillMaxWidth()) {
             Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 44.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
