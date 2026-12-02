@@ -1,47 +1,61 @@
 package com.utilityapps.pdfx
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
+import com.utilityapps.pdfx.engine.PdfEngine
+import com.utilityapps.pdfx.files.clearCache
+import com.utilityapps.pdfx.ui.App
+import com.utilityapps.pdfx.ui.Screen
+import com.utilityapps.pdfx.ui.Tool
 import com.utilityapps.pdfx.ui.theme.PDFXTheme
 
 class MainActivity : ComponentActivity() {
+    private var screen by mutableStateOf<Screen>(Screen.Home)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            PDFXTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
+        PdfEngine.init(this)
+        if (savedInstanceState == null) {
+            clearCache()
+            route(intent)
+        } else {
+            // Process death: reopen the tool; its file list is restored from cache by ToolScreen.
+            val tool = savedInstanceState.getString(KEY_TOOL)?.let { name -> Tool.entries.find { it.name == name } }
+            if (tool != null) screen = Screen.ToolRun(tool) else route(intent)
         }
+        enableEdgeToEdge()
+        setContent { PDFXTheme { App(screen) { screen = it } } }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    PDFXTheme {
-        Greeting("Android")
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        (screen as? Screen.ToolRun)?.let { outState.putString(KEY_TOOL, it.tool.name) }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        route(intent)
+    }
+
+    /** "Open with" and share-sheet entry points. */
+    private fun route(i: Intent) {
+        val uris = when (i.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(i.data)
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return
+        }
+        if (uris.isEmpty()) return
+        screen = if (i.type?.startsWith("image/") == true) Screen.ToolRun(Tool.ImagesToPdf, uris) else Screen.Viewer(uris.first())
+    }
+
+    private companion object { const val KEY_TOOL = "tool" }
 }

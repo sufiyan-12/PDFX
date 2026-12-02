@@ -1,12 +1,8 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# AGP combines all keep rule files in src/main/keepRules and passes them to R8.
+# ML Kit / CameraX / Play services ship their own consumer rules.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# PdfBox-Android: JPEG2000 support is an optional dependency we don't ship.
+-dontwarn com.gemalto.jp2.**
+# shortcut: keeps all of PdfBox (it loads fonts/encodings by name); narrow it if APK size matters.
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class com.tom_roush.fontbox.** { *; }
