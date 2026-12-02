@@ -10,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.data.LibFile
@@ -71,8 +72,11 @@ fun HomeScreen(
         if (shown.isEmpty()) Text(stringResource(R.string.home_no_tools), color = MaterialTheme.colorScheme.onSurfaceVariant)
         shown.groupBy { it.category }.toSortedMap().forEach { (cat, items) ->
             Text(stringResource(cat.titleRes()), style = MaterialTheme.typography.titleMedium)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { ToolTile(it, cat.tint()) { onTool(it.id) } }
+            items.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { ToolTile(it, cat.tint(), Modifier.weight(1f)) { onTool(it.id) } }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
         Spacer(Modifier.height(88.dp)) // room for the centre Scan button
@@ -80,12 +84,12 @@ fun HomeScreen(
 }
 
 @Composable
-private fun ToolTile(t: ToolItem, tint: Color, onClick: () -> Unit) {
-    Column(Modifier.width(80.dp).heightIn(min = 48.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun ToolTile(t: ToolItem, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.heightIn(min = 48.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(56.dp).background(tint.copy(alpha = 0.15f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
             Icon(t.icon, null, tint = tint)
         }
-        Text(t.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+        Text(t.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -108,9 +112,9 @@ fun MainShell(
     LaunchedEffect(tab) { recents = repo.list(recentsOnly = true, limit = 10) }
     Scaffold(
         floatingActionButton = {
-            LargeFloatingActionButton(onScan) { Icon(Icons.Default.Add, stringResource(R.string.nav_scan), Modifier.size(36.dp)) }
+            ExtendedFloatingActionButton(text = { Text(stringResource(R.string.nav_scan)) }, icon = { Icon(Icons.Default.DocumentScanner, null) }, onClick = onScan)
         },
-        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButtonPosition = FabPosition.End,
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Default.Home, null) }, label = { Text(stringResource(R.string.nav_home)) })
