@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="org_split_every_n">हर N पेज पर</string>
+    <string name="org_split_odd_even">विषम और सम पेज</string>
+    <string name="org_split_size">फ़ाइल साइज़ के अनुसार</string>
+    <string name="org_split_bookmarks">बुकमार्क (अध्याय) के अनुसार</string>
+    <string name="org_pages_per_file">प्रति फ़ाइल पेज</string>
+    <string name="org_max_mb">अधिकतम फ़ाइल साइज़ (MB)</string>
+    <string name="org_insert_before">इस पेज नंबर से पहले जोड़ें</string>
+    <string name="org_page_number">पेज नंबर</string>
+    <string name="org_copies">प्रतियों की संख्या</string>
+    <string name="org_nup_per_sheet">प्रति शीट %d पेज</string>
+    <string name="org_san_js">स्क्रिप्ट (JavaScript) हटाएँ</string>
+    <string name="org_san_attachments">संलग्न फ़ाइलें हटाएँ</string>
+    <string name="org_san_links">लिंक हटाएँ</string>
+    <string name="org_san_annots">टिप्पणियाँ और मार्कअप हटाएँ</string>
+    <string name="org_san_fields">फ़ॉर्म फ़ील्ड को सादा टेक्स्ट बनाएँ</string>
+    <string name="org_owner_password">ओनर पासवर्ड</string>
+    <string name="org_owner_hint">ये सीमाएँ बदलने के लिए ज़रूरी। फ़ाइल कोई भी खोल सकता है।</string>
+    <string name="org_allow_print">प्रिंट की अनुमति</string>
+    <string name="org_allow_copy">टेक्स्ट कॉपी की अनुमति</string>
+    <string name="org_allow_edit">बदलाव की अनुमति</string>
+</resources>

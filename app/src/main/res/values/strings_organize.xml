@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="org_split_every_n">Every N pages</string>
+    <string name="org_split_odd_even">Odd and even pages</string>
+    <string name="org_split_size">By file size</string>
+    <string name="org_split_bookmarks">By bookmarks (chapters)</string>
+    <string name="org_pages_per_file">Pages per file</string>
+    <string name="org_max_mb">Largest file size (MB)</string>
+    <string name="org_insert_before">Insert before page number</string>
+    <string name="org_page_number">Page number</string>
+    <string name="org_copies">Number of copies</string>
+    <string name="org_nup_per_sheet">%d pages per sheet</string>
+    <string name="org_san_js">Remove scripts (JavaScript)</string>
+    <string name="org_san_attachments">Remove attached files</string>
+    <string name="org_san_links">Remove links</string>
+    <string name="org_san_annots">Remove comments and markup</string>
+    <string name="org_san_fields">Turn form fields into plain text</string>
+    <string name="org_owner_password">Owner password</string>
+    <string name="org_owner_hint">Needed later to change these limits. Anyone can still open the file.</string>
+    <string name="org_allow_print">Allow printing</string>
+    <string name="org_allow_copy">Allow copying text</string>
+    <string name="org_allow_edit">Allow editing</string>
+</resources>
