@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_back">Back</string>
+    <string name="edit_prev">Previous</string>
+    <string name="edit_next">Next</string>
+    <string name="edit_page_of">Page %1$d of %2$d</string>
+    <string name="edit_page_preview">PDF page preview</string>
+    <string name="edit_loading">Loading…</string>
+    <string name="edit_working">Working…</string>
+    <string name="edit_save">Save a copy</string>
+    <string name="edit_add">Add</string>
+    <string name="edit_cancel">Cancel</string>
+    <string name="edit_clear">Clear</string>
+    <string name="edit_undo">Undo</string>
+    <string name="edit_redo">Redo</string>
+
+    <string name="annot_title">Annotate PDF</string>
+    <string name="annot_highlight">Highlight</string>
+    <string name="annot_underline">Underline</string>
+    <string name="annot_strike">Strikeout</string>
+    <string name="annot_pen">Pen</string>
+    <string name="annot_marker">Marker</string>
+    <string name="annot_eraser">Eraser</string>
+    <string name="annot_note">Note</string>
+    <string name="annot_note_hint">Type your note</string>
+    <string name="annot_flatten">Make marks permanent (flatten)</string>
+
+    <string name="place_image">Add image or signature</string>
+    <string name="place_shape">Draw a shape</string>
+    <string name="place_stamp">Add a stamp</string>
+    <string name="place_replace">Replace text</string>
+    <string name="place_hint">Drag on the page to place it.</string>
+    <string name="place_choose_image">Choose image</string>
+    <string name="place_draw_signature">Draw signature</string>
+    <string name="place_save_signature">Save and use</string>
+    <string name="place_saved_signature">Saved signature</string>
+    <string name="place_opacity">Opacity</string>
+    <string name="place_all_pages">Put on every page (watermark)</string>
+    <string name="place_date">Today\'s date</string>
+    <string name="place_custom">Custom</string>
+    <string name="place_stamp_text">Stamp text</string>
+    <string name="place_new_text">New text</string>
+    <string name="place_replace_note">The old text is hidden, not deleted. Use Redact to remove it for good.</string>
+
+    <string name="form_title">Fill form</string>
+    <string name="form_none">This PDF has no fillable form.</string>
+    <string name="form_flatten">Flatten (lock the answers)</string>
+    <string name="form_choose">Choose…</string>
+    <string name="form_failed">Some answers could not be written: %1$s</string>
+
+    <string name="red_title">Redact</string>
+    <string name="red_hint">Drag over anything to hide, or tick what to find automatically.</string>
+    <string name="red_aadhaar">Aadhaar</string>
+    <string name="red_pan">PAN</string>
+    <string name="red_phone">Phone</string>
+    <string name="red_email">Email</string>
+    <string name="red_find">Find</string>
+    <string name="red_found">Found %1$d matches</string>
+    <string name="red_warning">Redacted pages become images and the hidden text cannot be recovered.</string>
+    <string name="red_apply">Redact</string>
+</resources>
