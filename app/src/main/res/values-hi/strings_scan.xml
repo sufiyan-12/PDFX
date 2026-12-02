@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_type_document">दस्तावेज़</string>
+    <string name="scan_type_whiteboard">व्हाइटबोर्ड</string>
+    <string name="scan_type_book">किताब</string>
+    <string name="scan_type_id">पहचान पत्र</string>
+    <string name="scan_type_business">बिज़नेस कार्ड</string>
+    <string name="scan_book_hint">किताब को सीधा खोलें। हर फ़ोटो दो पेज बनेगी।</string>
+    <string name="scan_card_guide">कार्ड को फ़्रेम में रखें</string>
+    <string name="scan_out_pdf">PDF</string>
+    <string name="scan_out_jpg">फ़ोटो (JPG)</string>
+    <string name="scan_out_txt">टेक्स्ट (TXT)</string>
+    <string name="scan_add_pages">पेज जोड़ें</string>
+    <string name="scan_rescan_page">यह पेज दोबारा स्कैन करें</string>
+    <string name="scan_failed">फ़ोटो पढ़ नहीं सके। फिर कोशिश करें।</string>
+    <string name="scan_capture_type">कैप्चर का प्रकार</string>
+</resources>
