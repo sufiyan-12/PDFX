@@ -323,7 +323,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
             )
         },
         bottomBar = {
-            if (tool != Tool.Scan && tool != Tool.QrScan) Box(Modifier.padding(16.dp)) { PrimaryButton(runLabel, ::run, enabled = !busy && files.isNotEmpty()) }
+            if (tool != Tool.Scan && tool != Tool.QrScan) Box(Modifier.padding(16.dp)) { PrimaryButton(runLabel, ::run, enabled = !busy && files.size >= (if (tool == Tool.Merge) 2 else 1)) }
         },
     ) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

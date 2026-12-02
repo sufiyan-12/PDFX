@@ -65,7 +65,7 @@ fun ToolHeader(tool: Tool) = Column(Modifier.fillMaxWidth().padding(vertical = 8
 
 @Composable
 fun Thumb(f: File, size: Dp = 56.dp) {
-    val bmp by produceState<Bitmap?>(null, f) { value = withContext(Dispatchers.IO) { runCatching { PdfEngine.loadImage(f, 160) }.getOrNull() } }
+    val bmp by produceState<Bitmap?>(null, f) { value = withContext(Dispatchers.IO) { if (f.extension.equals("pdf", true)) com.utilityapps.pdfx.ui.home.firstPage(f.path, 160) else runCatching { PdfEngine.loadImage(f, 160) }.getOrNull() } }
     Box(Modifier.size(size).clip(RoundedCornerShape(10.dp))) { bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }
 

@@ -31,7 +31,7 @@ import java.io.File
 
 private val thumbs = LruCache<String, Bitmap>(32)
 
-private fun firstPage(path: String, width: Int = 240): Bitmap? = runCatching {
+fun firstPage(path: String, width: Int = 240): Bitmap? = runCatching {
     ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
         PdfRenderer(pfd).use { r -> r.openPage(0).use { p ->
             Bitmap.createBitmap(width, width * p.height / p.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE); p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) }
