@@ -36,7 +36,13 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.res.painterResource
+import com.utilityapps.pdfx.ui.components.*
+import com.utilityapps.pdfx.ui.toolflow.*
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -128,9 +134,12 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
     val strokes = remember { mutableStateListOf<List<androidx.compose.ui.geometry.Offset>>() }
     var signPos by remember { mutableStateOf(0) }
     var choice by remember { mutableStateOf(0) }
+    var showOptions by remember { mutableStateOf(false) }
+    var showLevel by remember { mutableStateOf(false) }
+    var retry by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
 
     fun guarded(block: suspend () -> Unit) = scope.launch {
-        busy = true; error = null
+        busy = true; error = null; retry = block
         try { block() } catch (e: Exception) { error = friendly(e) }
         busy = false
     }
@@ -301,12 +310,24 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         }
         return
     }
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(tool.label)) }, navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) } })
-    }) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
-            if (busy) Text(stringResource(R.string.ui_working))
+    val multi = tool == Tool.Merge || tool == Tool.ImagesToPdf || tool == Tool.Camera
+    val images = tool == Tool.ImagesToPdf || tool == Tool.Camera
+    val primaryPick = tool.pick == Pick.NONE || tool.pick == Pick.CAMERA || tool.pick == Pick.CODE
+    val label = stringResource(tool.label)
+    val runLabel = if (multi && files.size > 1) stringResource(R.string.tf_run_count, label, files.size) else label
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(label) },
+                navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_tf_arrow_back), stringResource(R.string.ui_back)) } },
+            )
+        },
+        bottomBar = {
+            if (tool != Tool.Scan && tool != Tool.QrScan) Box(Modifier.padding(16.dp)) { PrimaryButton(runLabel, ::run, enabled = !busy && files.isNotEmpty()) }
+        },
+    ) { pad ->
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ToolHeader(tool)
             extracted?.let { t ->
                 SelectionContainer(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { Text(t.ifBlank { stringResource(R.string.ui_no_text) }) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -317,79 +338,99 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                     }
                 }
             }
-
-            if (results.isNotEmpty()) {
-                Results(
-                    results, files.firstOrNull()?.takeIf { tool == Tool.Compress },
-                    onShare = { ctx.share(results) },
-                    onSave = {
-                        guarded {
-                            val f = results.singleOrNull() ?: withContext(Dispatchers.IO) { zip(results, File(ctx.newOutDir(), "pdfx_output.zip")) }
-                            toSave = f
-                            save.launch(f.name)
-                        }
-                    },
-                    onOpen = results.singleOrNull()?.takeIf { it.extension == "pdf" }?.let { f -> { onOpen(Uri.fromFile(f)) } },
-                )
+            if (tool.pick == Pick.NONE || files.isEmpty()) {
+                if (primaryPick) PrimaryButton(stringResource(when (tool) { Tool.Scan -> R.string.ui_start_scanner; Tool.Camera -> R.string.ui_open_camera; Tool.QrScan -> R.string.ui_scan_code; else -> R.string.ui_choose_files }), ::pick, enabled = !busy)
+                else AddFilesButton(stringResource(R.string.ui_choose_files), ::pick, enabled = !busy)
+            }
+            if (tool == Tool.Organize) {
+                if (pages.isNotEmpty()) OrganizeGrid(files.first(), pages, { pages = it }, Modifier.weight(1f))
             } else {
-                if (tool.pick == Pick.NONE || files.isEmpty()) {
-                    Button(onClick = ::pick, enabled = !busy) { Text(when (tool) { Tool.Scan -> stringResource(R.string.ui_start_scanner); Tool.Camera -> stringResource(R.string.ui_open_camera); Tool.QrScan -> stringResource(R.string.ui_scan_code); else -> stringResource(R.string.ui_choose_files) }) }
-                }
-                if (tool == Tool.Organize) {
-                    if (pages.isNotEmpty()) {
-                        OrganizeGrid(files.first(), pages, { pages = it }, Modifier.weight(1f))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    files.forEachIndexed { i, f ->
+                        FileCard(
+                            f, if (images) stringResource(R.string.ui_page_n, i + 1) else f.name, thumb = images, reorder = multi,
+                            onUp = { if (i > 0) files.add(i - 1, files.removeAt(i)) },
+                            onDown = { if (i < files.lastIndex) files.add(i + 1, files.removeAt(i)) },
+                            onRemove = { files.removeAt(i) },
+                        ) { if (tool == Tool.Camera) TextButton({ retakeAt = i; capturing = true }, contentPadding = PaddingValues(4.dp)) { Text(stringResource(R.string.ui_retake)) } }
                     }
-                } else {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val images = tool == Tool.ImagesToPdf || tool == Tool.Camera
-                        val tight = PaddingValues(4.dp)
-                        files.forEachIndexed { i, f ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                if (images) Thumb(f)
-                                Text(if (images) "  " + stringResource(R.string.ui_page_n, i + 1) else f.name, Modifier.weight(1f), maxLines = 1)
-                                if (tool == Tool.Merge || images) {
-                                    TextButton({ if (i > 0) files.add(i - 1, files.removeAt(i)) }, contentPadding = tight) { Text(stringResource(R.string.ui_up)) }
-                                    TextButton({ if (i < files.lastIndex) files.add(i + 1, files.removeAt(i)) }, contentPadding = tight) { Text(stringResource(R.string.ui_down)) }
-                                }
-                                if (tool == Tool.Camera) TextButton({ retakeAt = i; capturing = true }, contentPadding = tight) { Text(stringResource(R.string.ui_retake)) }
-                                TextButton({ files.removeAt(i) }, contentPadding = tight) { Text(stringResource(R.string.ui_remove)) }
-                            }
-                        }
-                        if (files.isNotEmpty() && (tool == Tool.Merge || tool == Tool.ImagesToPdf || tool == Tool.Camera)) {
-                            OutlinedButton(onClick = ::pick) { Text(stringResource(R.string.ui_add_more)) }
-                        }
-                        Options(tool, ranges, { ranges = it }, password, { password = it }, level, { level = it }, targetKb, { targetKb = it }, dpi, { dpi = it }, png, { png = it }, choice, { choice = it })
-                        if (tool == Tool.Sign && files.isNotEmpty()) {
-                            Text(stringResource(R.string.ui_sign_below))
-                            SignaturePad(strokes)
-                            OutlinedButton({ strokes.clear() }) { Text(stringResource(R.string.ui_clear)) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(stringResource(R.string.ui_pos_bottom_right), stringResource(R.string.ui_pos_bottom_left), stringResource(R.string.ui_pos_centre)).forEachIndexed { i, l -> FilterChip(signPos == i, { signPos = i }, { Text(l) }) }
-                            }
-                        }
-                        if (images || tool == Tool.Scan) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(searchable, { searchable = !searchable }, { Text(stringResource(R.string.ui_searchable)) })
-                                if (images) FilterChip(idCard, { idCard = !idCard }, { Text(stringResource(R.string.ui_id_card)) })
-                            }
-                        }
+                    if (files.isNotEmpty() && multi) AddFilesButton(stringResource(R.string.tf_add_files), ::pick)
+                    if (tool == Tool.Compress) {
+                        OptionRow(stringResource(R.string.tf_compress_level), levelLabel(level)) { showLevel = true }
+                        OptionRow(stringResource(R.string.tf_target_size), targetKb.ifBlank { stringResource(R.string.tf_not_set) }) { showOptions = true }
+                    } else if (tool !in NO_OPTIONS) {
+                        OptionRow(stringResource(R.string.tf_options), optionSummary(tool, ranges, password, dpi, png)) { showOptions = true }
                     }
                 }
-                if (tool != Tool.Scan && tool != Tool.QrScan) Button(onClick = ::run, enabled = !busy && files.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_run)) }
             }
         }
     }
+
+    if (showLevel) {
+        val names = Level.entries.associateWith { levelLabel(it) }; val subs = Level.entries.associateWith { levelSub(it) }
+        ChoiceSheet(stringResource(R.string.tf_compress_level), Level.entries, level, { names.getValue(it) }, { level = it }, { showLevel = false }, sub = { subs[it] })
+    }
+    if (showOptions) PdfxSheet({ showOptions = false }, label) {
+        Options(tool, ranges, { ranges = it }, password, { password = it }, level, { level = it }, targetKb, { targetKb = it }, dpi, { dpi = it }, png, { png = it }, choice, { choice = it })
+        if (tool == Tool.Sign) {
+            Text(stringResource(R.string.ui_sign_below))
+            SignaturePad(strokes)
+            OutlinedButton({ strokes.clear() }) { Text(stringResource(R.string.ui_clear)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(stringResource(R.string.ui_pos_bottom_right), stringResource(R.string.ui_pos_bottom_left), stringResource(R.string.ui_pos_centre)).forEachIndexed { i, l -> FilterChip(signPos == i, { signPos = i }, { Text(l) }) }
+            }
+        }
+        if (images || tool == Tool.Scan) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(searchable, { searchable = !searchable }, { Text(stringResource(R.string.ui_searchable)) })
+                if (images) FilterChip(idCard, { idCard = !idCard }, { Text(stringResource(R.string.ui_id_card)) })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton(stringResource(android.R.string.ok), { showOptions = false })
+    }
+    if (busy) ProgressSheet()
+    else error?.let { ErrorSheet(it, { retry?.let { b -> guarded(b) } }, { error = null }) }
+    if (results.isNotEmpty() && !busy) {
+        ResultSheet(
+            results, files.firstOrNull()?.takeIf { tool == Tool.Compress },
+            onOpen = results.singleOrNull()?.takeIf { it.extension == "pdf" }?.let { f -> { onOpen(Uri.fromFile(f)) } },
+            onShare = { ctx.share(results) },
+            onSave = {
+                guarded {
+                    val f = results.singleOrNull() ?: withContext(Dispatchers.IO) { zip(results, File(ctx.newOutDir(), "pdfx_output.zip")) }
+                    toSave = f
+                    save.launch(f.name)
+                }
+            },
+            onDismiss = { results = emptyList() },
+        )
+    }
+}
+
+private val NO_OPTIONS = setOf(
+    Tool.Merge, Tool.Organize, Tool.PageNumbers, Tool.Reverse, Tool.Repair, Tool.Grayscale, Tool.Flatten, Tool.PdfToText, Tool.ExtractImages,
+    Tool.TextToPdf, Tool.PdfToLongImage, Tool.FlattenAnnots, Tool.ExtractText, Tool.QrScan,
+)
+
+@Composable
+private fun levelLabel(l: Level) = stringResource(when (l) { Level.Low -> R.string.tf_level_low; Level.Medium -> R.string.tf_level_medium; Level.High -> R.string.tf_level_high })
+
+@Composable
+private fun levelSub(l: Level) = stringResource(when (l) { Level.Low -> R.string.tf_level_low_sub; Level.Medium -> R.string.tf_level_medium_sub; Level.High -> R.string.tf_level_high_sub })
+
+@Composable
+private fun optionSummary(tool: Tool, ranges: String, password: String, dpi: Int, png: Boolean): String = when (tool) {
+    Tool.PdfToImages -> stringResource(R.string.tf_dpi_format, dpi, if (png) "PNG" else "JPG")
+    Tool.Split, Tool.RemovePages, Tool.ExtractPages -> ranges.ifBlank { stringResource(R.string.tf_not_set) }
+    Tool.Lock, Tool.Unlock, Tool.Permissions -> if (password.isEmpty()) stringResource(R.string.tf_not_set) else "••••••"
+    Tool.Watermark, Tool.AddText, Tool.Metadata -> password.ifBlank { stringResource(R.string.tf_not_set) }
+    else -> stringResource(R.string.tf_options_default)
 }
 
 private val EDIT_TOOLS = setOf(Tool.Annotate, Tool.AddImage, Tool.Shapes, Tool.Stamp, Tool.ReplaceText, Tool.FillForm, Tool.Redact)
 
 private suspend fun loadPages(file: File) = withContext(Dispatchers.IO) { PdfPages(file).use { p -> List(p.count) { PageEdit(it, 0) } } }
-
-@Composable
-private fun Thumb(f: File) {
-    val bmp by produceState<Bitmap?>(null, f) { value = withContext(Dispatchers.IO) { runCatching { PdfEngine.loadImage(f, 160) }.getOrNull() } }
-    Box(Modifier.size(56.dp)) { bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
-}
 
 @Composable
 private fun Options(
@@ -405,9 +446,6 @@ private fun Options(
     when (tool) {
         Tool.Split -> OutlinedTextField(ranges, setRanges, label = { Text(stringResource(R.string.ui_opt_pages_split)) }, modifier = Modifier.fillMaxWidth())
         Tool.Compress -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Level.entries.forEach { FilterChip(level == it, { setLevel(it) }, { Text(it.name) }) }
-            }
             OutlinedTextField(targetKb, setTargetKb, label = { Text(stringResource(R.string.ui_opt_target_kb)) }, modifier = Modifier.fillMaxWidth())
         }
         Tool.PdfToImages -> {
@@ -481,18 +519,5 @@ private fun OrganizeGrid(file: File, pages: List<PageEdit>, onChange: (List<Page
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Results(results: List<File>, original: File?, onShare: () -> Unit, onSave: () -> Unit, onOpen: (() -> Unit)?) {
-    Text(stringResource(R.string.ui_done), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-    results.take(20).forEach { Text("${it.name} · ${formatSize(it.length())}", maxLines = 1) }
-    if (results.size > 20) Text(stringResource(R.string.ui_and_more, results.size - 20))
-    if (original != null) Text(stringResource(R.string.ui_before_after, formatSize(original.length()), formatSize(results.first().length())))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onShare) { Text(stringResource(R.string.ui_share)) }
-        OutlinedButton(onSave) { Text(if (results.size > 1) stringResource(R.string.ui_save_zip) else stringResource(R.string.ui_save_to)) }
-        onOpen?.let { OutlinedButton(it) { Text(stringResource(R.string.ui_open)) } }
     }
 }

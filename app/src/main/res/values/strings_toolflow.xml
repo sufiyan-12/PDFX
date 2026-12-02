@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tf_desc_generic">Choose a file, adjust the options and run.</string>
+    <string name="tf_desc_merge">Combine multiple PDFs into one file</string>
+    <string name="tf_desc_split">Split a PDF into separate files</string>
+    <string name="tf_desc_compress">Reduce PDF file size without losing quality</string>
+    <string name="tf_desc_imagestopdf">Turn your images into a single PDF</string>
+    <string name="tf_desc_pdftoimages">Export every page as an image</string>
+    <string name="tf_desc_lock">Protect a PDF with a password</string>
+    <string name="tf_desc_unlock">Remove the password from a PDF</string>
+    <string name="tf_desc_watermark">Stamp text across every page</string>
+    <string name="tf_desc_pagenumbers">Add page numbers to every page</string>
+    <string name="tf_desc_rotateall">Rotate all pages at once</string>
+    <string name="tf_desc_removepages">Delete the pages you don\'t need</string>
+    <string name="tf_desc_extractpages">Keep only the pages you choose</string>
+    <string name="tf_desc_sign">Draw your signature and place it on a page</string>
+    <string name="tf_options">Options</string>
+    <string name="tf_options_default">Tap to choose</string>
+    <string name="tf_not_set">Not set</string>
+    <string name="tf_all_pages">All pages</string>
+    <string name="tf_compress_level">Compression level</string>
+    <string name="tf_target_size">Target size (optional)</string>
+    <string name="tf_level_low">Low</string>
+    <string name="tf_level_medium">Medium (Recommended)</string>
+    <string name="tf_level_high">High</string>
+    <string name="tf_level_low_sub">Bigger size, better quality</string>
+    <string name="tf_level_medium_sub">Balanced, recommended</string>
+    <string name="tf_level_high_sub">Smallest size</string>
+    <string name="tf_add_files">Add files</string>
+    <string name="tf_run_count">%1$s (%2$d files)</string>
+    <string name="tf_reduction">↓ %1$d%% size reduction</string>
+    <string name="tf_retry">Try again</string>
+    <string name="tf_error_title">Something went wrong</string>
+    <string name="tf_move_up">Move up</string>
+    <string name="tf_move_down">Move down</string>
+    <string name="tf_dpi_format">%1$d DPI · %2$s</string>
+</resources>
