@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_type_document">Document</string>
+    <string name="scan_type_whiteboard">Whiteboard</string>
+    <string name="scan_type_book">Book</string>
+    <string name="scan_type_id">ID card</string>
+    <string name="scan_type_business">Business card</string>
+    <string name="scan_book_hint">Open the book flat. Each photo becomes two pages.</string>
+    <string name="scan_card_guide">Fit the card inside the frame</string>
+    <string name="scan_out_pdf">PDF</string>
+    <string name="scan_out_jpg">Photos (JPG)</string>
+    <string name="scan_out_txt">Text (TXT)</string>
+    <string name="scan_add_pages">Add pages</string>
+    <string name="scan_rescan_page">Rescan this page</string>
+    <string name="scan_failed">Couldn\'t read that photo. Try again.</string>
+    <string name="scan_capture_type">Capture type</string>
+</resources>

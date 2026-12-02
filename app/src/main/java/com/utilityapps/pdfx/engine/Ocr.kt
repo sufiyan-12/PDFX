@@ -37,6 +37,9 @@ object Ocr {
         }
     }
 
+    /** [extractText] then hands the result to the library's search index (K3). Call on Dispatchers.IO. */
+    suspend fun extractAndIndex(file: File): String = extractText(file).also { com.utilityapps.pdfx.engine.ml.ScanIndex.indexer.index(file.path, it) }
+
     private fun isPdf(file: File) = file.inputStream().use { s -> ByteArray(4).also { s.read(it) }.decodeToString() == "%PDF" }
 
     private const val MAX_SIDE = 2000
