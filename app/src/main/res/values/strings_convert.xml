@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cv_page_size">Page size</string>
+    <string name="cv_font_size">Text size</string>
+    <string name="cv_margin">Margins</string>
+    <string name="cv_small">Small</string>
+    <string name="cv_normal">Normal</string>
+    <string name="cv_wide">Wide</string>
+    <string name="cv_under">Make the image smaller than</string>
+    <string name="cv_longest_side">Longest side</string>
+    <string name="cv_percent">Or shrink to</string>
+    <string name="cv_format">Save as</string>
+</resources>

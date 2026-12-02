@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cv_page_size">पेज का आकार</string>
+    <string name="cv_font_size">अक्षर का आकार</string>
+    <string name="cv_margin">हाशिया</string>
+    <string name="cv_small">छोटा</string>
+    <string name="cv_normal">सामान्य</string>
+    <string name="cv_wide">चौड़ा</string>
+    <string name="cv_under">इमेज का आकार इससे कम करें</string>
+    <string name="cv_longest_side">सबसे लंबा किनारा</string>
+    <string name="cv_percent">या इतना छोटा करें</string>
+    <string name="cv_format">इस रूप में सहेजें</string>
+</resources>
