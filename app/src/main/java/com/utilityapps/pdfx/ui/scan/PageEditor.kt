@@ -106,6 +106,15 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
         }
     }
 
+    /** Turn the current page so its text reads upright; a page that already does is left as it is (no new copy, no Undo step). */
+    fun turnUpright() {
+        val f = files[page]; busy = true
+        scope.launch {
+            val deg = withContext(Dispatchers.IO) { runCatching { PdfEngine.loadImage(f).let { b -> try { Ocr.uprightRotation(b) } finally { b.recycle() } } }.getOrDefault(0) }
+            if (deg != 0 && files.getOrNull(page) == f) edit { b -> Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(deg.toFloat()) }, true) } else busy = false
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -115,7 +124,7 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (mode == Mode.Crop) {
-                    CropView(files[page], { q -> edit { Ocr.upright(DocDetect.warp(it, q)) } }) { mode = Mode.View }
+                    CropView(files[page], { q -> edit { Ocr.upright(DocDetect.warp(it, q)) } }) { mode = Mode.View; turnUpright() }
                 } else HorizontalPager(pager, Modifier.fillMaxSize(), key = { files.getOrNull(it)?.path ?: it }) { i ->
                     val f = files.getOrNull(i)
                     val bmp by produceState<Bitmap?>(null, f) { value = f?.let { withContext(Dispatchers.IO) { runCatching { PdfEngine.loadImage(it, 1600) }.getOrNull() } } }
