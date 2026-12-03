@@ -59,13 +59,6 @@ internal fun ToolCategory.titleRes() = when (this) {
     ToolCategory.SIGN_FORMS -> R.string.cat_sign; ToolCategory.SECURITY -> R.string.cat_security; ToolCategory.OCR -> R.string.cat_ocr; ToolCategory.IMAGE -> R.string.cat_image
 }
 
-// Fixed hue per category; shown at low alpha behind the icon, label always present so colour is never the only cue.
-internal fun ToolCategory.tint() = Color(when (this) {
-    ToolCategory.SCAN -> 0xFFC62828; ToolCategory.ORGANIZE -> 0xFF1565C0; ToolCategory.OPTIMIZE -> 0xFF2E7D32
-    ToolCategory.CONVERT_TO -> 0xFFEF6C00; ToolCategory.CONVERT_FROM -> 0xFF6A1B9A; ToolCategory.EDIT -> 0xFF00838F
-    ToolCategory.SIGN_FORMS -> 0xFFAD1457; ToolCategory.SECURITY -> 0xFF37474F; ToolCategory.OCR -> 0xFF4E342E; ToolCategory.IMAGE -> 0xFF558B2F
-})
-
 private val QUICK = listOf("Scan", "ImagesToPdf", "TextToPdf", "Merge", "Split", "Compress", "PdfToImages")
 
 /** Hero + search, 4x2 quick actions (last = More sheet), Open PDF, recents. Tools are injected so App.kt owns the registry. */
@@ -86,7 +79,6 @@ fun HomeScreen(
     var more by remember { mutableStateOf(false) }
     val shown = remember(tools, query) { searchTools(tools, query) }
     val quick = remember(tools) { QUICK.mapNotNull { id -> tools.firstOrNull { it.id == id } } }
-    val byCat = remember(tools) { tools.groupBy { it.category } }
     val scroll = rememberScrollState()
     Column(modifier) {
         // Top bar: menu (all tools), search, Pro. While searching, menu and Pro collapse so the field takes the full width.
@@ -123,29 +115,20 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) { items(recents, key = { it.path }) { f -> RecentCard(f, { fileSheet = FileSheet.ROW to f }) { onOpenFile(f.uri()) } } }
                     }
                 }
-                Box(Modifier.cardEntrance(1)) { ToolCard(stringResource(R.string.home2_top_picks), MaterialTheme.colorScheme.primary, quick.size) {
-                    (quick + null).chunked(4).forEachIndexed { r, row ->
+                Box(Modifier.cardEntrance(1)) { ToolCard(stringResource(R.string.home2_top_picks)) {
+                    (quick + null).chunked(4).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
-                            row.forEachIndexed { i, t ->
-                                if (t != null) QuickTile(t.label, t.icon, t.category.tint(), Modifier.weight(1f), r * 4 + i) { onTool(t.id) }
-                                else QuickTile(stringResource(R.string.home2_more), R.drawable.ic_organize, MaterialTheme.colorScheme.primary, Modifier.weight(1f), r * 4 + i) { more = true }
+                            row.forEach { t ->
+                                if (t != null) QuickTile(t.label, t.icon, Modifier.weight(1f)) { onTool(t.id) }
+                                else QuickTile(stringResource(R.string.home2_more), R.drawable.ic_organize, Modifier.weight(1f)) { more = true }
                             }
                             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 } }
-                Box(Modifier.cardEntrance(2)) { CategoryCard(R.string.home2_compress_optimize, byCat[ToolCategory.OPTIMIZE], onTool) }
-                Row(Modifier.cardEntrance(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.cardEntrance(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CodeCard(R.string.home2_scan_qr, R.drawable.ic_qr, Modifier.weight(1f)) { onTool("QrScan") }
                     CodeCard(R.string.home2_scan_barcode, R.drawable.ic_barcode, Modifier.weight(1f)) { onTool("QrScan:bar") }
-                }
-                Box(Modifier.cardEntrance(4)) { CategoryCard(R.string.home2_convert_to, byCat[ToolCategory.CONVERT_TO], onTool) }
-                Box(Modifier.cardEntrance(5)) { CategoryCard(R.string.home2_convert_from, byCat[ToolCategory.CONVERT_FROM], onTool) }
-                Box(Modifier.cardEntrance(6)) { CategoryCard(R.string.home2_image_tools, byCat[ToolCategory.IMAGE], onTool) }
-                Column(Modifier.cardEntrance(7).fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Image(painterResource(R.drawable.ic_logo), null, Modifier.size(44.dp))
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.fs_ob_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -161,83 +144,39 @@ fun HomeScreen(
 }
 
 @Composable
-private fun QuickTile(label: String, icon: Int, tint: Color, modifier: Modifier, seed: Int = 0, onClick: () -> Unit) {
+private fun QuickTile(label: String, icon: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        AnimatedIconTile(icon, tint, 56.dp, seed)
-        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        IconTile(icon, 56.dp)
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
-/** Tile whose icon gently bobs and pulses; seed staggers neighbours so the grid ripples instead of moving in lockstep. */
+/** One neutral tile style for every tool: colour is reserved for the primary accent, so the grid stays calm. */
 @Composable
-private fun AnimatedIconTile(icon: Int, tint: Color, size: Dp, seed: Int) {
-    val t = rememberInfiniteTransition(label = "icon")
-    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse, StartOffset(seed * 140 % 1800)), label = "p")
-    Box(Modifier.size(size).background(Brush.linearGradient(listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.08f))), RoundedCornerShape(size / 3.2f)), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), null, Modifier.size(size / 2).graphicsLayer {
-            translationY = -3.dp.toPx() * p; scaleX = 1f + 0.1f * p; scaleY = scaleX; rotationZ = (p - 0.5f) * 8f
-        }, tint = tint)
+private fun IconTile(icon: Int, size: Dp) {
+    Box(Modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f), RoundedCornerShape(size / 3.2f)), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(size / 2), tint = MaterialTheme.colorScheme.primary)
     }
 }
 
-/** Light tinted-gradient surface with faint concentric rings in the corner as an infographic backdrop. */
+/** Flat section: bold label above a white card with a hairline border, no decoration. */
 @Composable
-private fun GradientCard(tint: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    val surface = MaterialTheme.colorScheme.surface
-    val body: @Composable () -> Unit = {
-        Column(Modifier.background(Brush.linearGradient(listOf(tint.copy(alpha = 0.16f), tint.copy(alpha = 0.04f)))).drawBehind {
-            for (i in 1..3) drawCircle(tint.copy(alpha = 0.07f), radius = 28.dp.toPx() * i, center = Offset(size.width, 0f), style = Stroke(1.5.dp.toPx()))
-            // Dot grid bottom-left and rising bars bottom-right: purely decorative chart motifs.
-            val d = 10.dp.toPx()
-            for (x in 0 until 6) for (y in 0 until 3) drawCircle(tint.copy(alpha = 0.12f), 1.5.dp.toPx(), Offset(12.dp.toPx() + x * d, size.height - 12.dp.toPx() - y * d))
-            val bw = 7.dp.toPx()
-            listOf(10, 18, 14, 26).forEachIndexed { i, f ->
-                val h = f.dp.toPx()
-                drawRoundRect(tint.copy(alpha = 0.10f), Offset(size.width - 20.dp.toPx() - (3 - i) * (bw + 4.dp.toPx()), size.height - 10.dp.toPx() - h), androidx.compose.ui.geometry.Size(bw, h), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
-            }
-        }, content = content)
-    }
-    val colors = CardDefaults.cardColors(containerColor = surface)
-    val border = BorderStroke(1.dp, tint.copy(alpha = 0.25f))
-    if (onClick != null) Card(onClick, modifier, shape = shape, colors = colors, elevation = CardDefaults.cardElevation(0.dp), border = border) { body() }
-    else Card(modifier, shape = shape, colors = colors, elevation = CardDefaults.cardElevation(0.dp), border = border) { body() }
-}
-
-@Composable
-private fun ToolCard(title: String, tint: Color, count: Int, content: @Composable ColumnScope.() -> Unit) {
-    GradientCard(tint, Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f).padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.home2_tool_count, count), Modifier.background(tint.copy(alpha = 0.16f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = tint)
-            }
-            content()
+private fun ToolCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(0.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
         }
     }
 }
 
-/** All tools of one category, four per row. */
-@Composable
-private fun CategoryCard(@StringRes title: Int, items: List<ToolItem>?, onTool: (String) -> Unit) {
-    if (items.isNullOrEmpty()) return
-    ToolCard(stringResource(title), items.first().category.tint(), items.size) {
-        items.chunked(4).forEachIndexed { r, row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEachIndexed { i, t -> QuickTile(t.label, t.icon, t.category.tint(), Modifier.weight(1f), r * 4 + i) { onTool(t.id) } }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
+/** Secondary action: a compact one-line button-card instead of a tall hero tile. */
 @Composable
 private fun CodeCard(@StringRes title: Int, icon: Int, modifier: Modifier, onClick: () -> Unit) {
-    GradientCard(ToolCategory.SCAN.tint(), modifier, onClick) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AnimatedIconTile(icon, ToolCategory.SCAN.tint(), 56.dp, 0)
-            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+    Card(onClick, modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(0.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(icon, 40.dp)
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

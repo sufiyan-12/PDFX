@@ -2,6 +2,7 @@ package com.utilityapps.pdfx.ui.home
 
 import com.utilityapps.pdfx.ui.components.cardEntrance
 import com.utilityapps.pdfx.ui.NAV_SPACE
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +44,7 @@ internal fun ToolSearchField(value: String, onChange: (String) -> Unit, modifier
 @Composable
 internal fun ToolRow(t: ToolItem, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        IconTile(t.icon, t.category.tint(), 40.dp)
+        IconTile(t.icon, MaterialTheme.colorScheme.primary, 40.dp)
         Text(t.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
     }
 }
@@ -57,9 +58,9 @@ internal fun ToolSections(tools: List<ToolItem>, query: String, onTool: (String)
         shown.groupBy { it.category }.toSortedMap().entries.forEachIndexed { idx, (cat, items) ->
             var open by rememberSaveable(cat.name) { mutableStateOf(false) }
             val expanded = open || query.isNotBlank()
-            Card(Modifier.cardEntrance(idx).fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), CardDefaults.cardElevation(1.dp)) {
+            Card(Modifier.cardEntrance(idx).fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), CardDefaults.cardElevation(0.dp), BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { open = !open }.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    IconTile(items.first().icon, cat.tint(), 44.dp)
+                    IconTile(items.first().icon, MaterialTheme.colorScheme.primary, 44.dp)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(cat.titleRes()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.home2_tools_count, items.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
