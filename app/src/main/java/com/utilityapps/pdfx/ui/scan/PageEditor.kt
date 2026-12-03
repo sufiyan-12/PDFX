@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
+import com.utilityapps.pdfx.engine.Ocr
 import com.utilityapps.pdfx.engine.PdfEngine
 import com.utilityapps.pdfx.engine.ml.DocDetect
 import com.utilityapps.pdfx.engine.ml.baseName
@@ -114,7 +115,7 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (mode == Mode.Crop) {
-                    CropView(files[page], { q -> edit { DocDetect.warp(it, q) } }) { mode = Mode.View }
+                    CropView(files[page], { q -> edit { Ocr.upright(DocDetect.warp(it, q)) } }) { mode = Mode.View }
                 } else HorizontalPager(pager, Modifier.fillMaxSize(), key = { files.getOrNull(it)?.path ?: it }) { i ->
                     val f = files.getOrNull(i)
                     val bmp by produceState<Bitmap?>(null, f) { value = f?.let { withContext(Dispatchers.IO) { runCatching { PdfEngine.loadImage(it, 1600) }.getOrNull() } } }
