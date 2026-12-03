@@ -64,14 +64,18 @@ object DocDetect {
             Utils.bitmapToMat(src, m); Imgproc.cvtColor(m, g, Imgproc.COLOR_RGBA2GRAY)
             when (fx) {
                 Fx.Gray -> Unit
-                Fx.BlackWhite -> Imgproc.adaptiveThreshold(g, g, 255.0, Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C, Imgproc.THRESH_BINARY, 31, 15.0)
+                Fx.BlackWhite -> {
+                    // Window = 31 px at the 2480 px working size, scaled so a small preview matches the full result.
+                    val block = (max(g.cols(), g.rows()) / 80).coerceAtLeast(7).let { if (it % 2 == 0) it + 1 else it }
+                    Imgproc.adaptiveThreshold(g, g, 255.0, Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C, Imgproc.THRESH_BINARY, block, 15.0)
+                }
                 // Divide by a heavy blur of the page to flatten shadows, then stretch contrast.
                 Fx.Enhance -> {
                     val bg = Mat(); val f = Mat()
                     try {
                         // Blur a quarter-size copy: same background estimate, ~16x less work on a 10 MP page.
                         Imgproc.resize(g, bg, Size(), 0.25, 0.25, Imgproc.INTER_AREA)
-                        Imgproc.GaussianBlur(bg, bg, Size(0.0, 0.0), 6.0)
+                        Imgproc.GaussianBlur(bg, bg, Size(0.0, 0.0), max(g.cols(), g.rows()) / 412.0) // = 6 at 2480 px
                         Imgproc.resize(bg, bg, g.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
                         Core.divide(g, bg, f, 255.0, CvType.CV_8U); f.convertTo(g, -1, 1.2, -25.0)
                     } finally { bg.release(); f.release() }

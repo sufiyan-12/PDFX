@@ -5,6 +5,14 @@ import android.graphics.Matrix
 import android.graphics.PointF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.engine.PdfEngine
 import com.utilityapps.pdfx.engine.ml.DocDetect
+import com.utilityapps.pdfx.engine.ml.baseName
 import com.utilityapps.pdfx.engine.ml.rawOf
 import com.utilityapps.pdfx.ui.theme.PdfxTheme
 import kotlinx.coroutines.Dispatchers
@@ -62,13 +71,17 @@ import kotlin.math.hypot
 
 private enum class Mode { View, Crop, Filter }
 
+/** A filter preview tile; [apply] is the real full-size edit it stands for. */
+private class FxTile(val label: Int, val preview: androidx.compose.ui.graphics.ImageBitmap, val apply: (Bitmap) -> Bitmap)
+
 /** Swipe through scanned pages and crop / rotate / filter each. Every edit writes a new file, so Undo just restores the previous one. */
 @Composable
 fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, onRetake: ((Int) -> Unit)? = null, onDone: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(start.coerceIn(0, files.lastIndex)) { files.size }
     val prev = remember { mutableMapOf<File, File>() }
-    var mode by remember { mutableStateOf(Mode.View) }
+    // Right after a capture (review) the page opens in Crop: the photo as shot, with the detected page as an adjustable area.
+    var mode by remember { mutableStateOf(if (onDone != null) Mode.Crop else Mode.View) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val page = pager.currentPage.coerceIn(0, files.lastIndex)
@@ -80,9 +93,10 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
         scope.launch {
             val out = withContext(Dispatchers.IO) {
                 runCatching {
+                    rawOf(old).let { if (!it.exists()) old.copyTo(it) }
                     val src = PdfEngine.loadImage(old)
                     val res = try { op(src) } finally { src.recycle() }
-                    File(old.parentFile, "${old.nameWithoutExtension.substringBefore("_e")}_e${System.nanoTime()}.jpg")
+                    File(old.parentFile, "${baseName(old)}_e${System.nanoTime()}.jpg")
                         .also { f -> f.outputStream().use { res.compress(Bitmap.CompressFormat.JPEG, 92, it) }; res.recycle() }
                 }.getOrNull()
             }
@@ -96,7 +110,7 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClose) { Icon(painterResource(R.drawable.ic_sv_back), stringResource(R.string.ui_back), tint = Color.White) }
                 Text("${page + 1} / ${files.size}", Modifier.weight(1f), color = Color.White, textAlign = TextAlign.Center)
-                TextButton(onDone ?: onClose) { Text(stringResource(R.string.ui_done), color = PdfxTheme.colors.primary) }
+                if (mode != Mode.Crop) TextButton(onDone ?: onClose) { Text(stringResource(R.string.ui_done), color = PdfxTheme.colors.primary) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (mode == Mode.Crop) {
@@ -109,12 +123,32 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
                 if (busy) CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
             if (failed) Text(stringResource(R.string.ed_failed), Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
-            if (mode == Mode.Filter) Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                // The untouched photo, kept by auto-clean; Undo still steps back.
-                val raw = rawOf(files[page])
-                if (raw.exists()) FilterChip(false, { edit { PdfEngine.loadImage(raw) } }, { Text(stringResource(R.string.ed_original)) }, enabled = !busy)
-                listOf(DocDetect.Fx.Enhance to R.string.ed_enhance, DocDetect.Fx.Gray to R.string.ed_gray, DocDetect.Fx.BlackWhite to R.string.ed_bw).forEach { (fx, label) ->
-                    FilterChip(false, { edit { DocDetect.filter(it, fx) } }, { Text(stringResource(label)) }, enabled = !busy)
+            if (mode == Mode.Filter) {
+                // One tile per filter, each showing this page with it applied; Original is the photo as shot, kept at the page's first edit.
+                val cur = files[page]
+                val tiles by produceState(emptyList<FxTile>(), cur) {
+                    value = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val small = PdfEngine.loadImage(cur, 600)
+                            try {
+                                buildList {
+                                    val raw = rawOf(cur)
+                                    if (raw.exists()) add(FxTile(R.string.ed_original, PdfEngine.loadImage(raw, 600).asImageBitmap()) { PdfEngine.loadImage(raw) })
+                                    listOf(DocDetect.Fx.Enhance to R.string.ed_enhance, DocDetect.Fx.Gray to R.string.ed_gray, DocDetect.Fx.BlackWhite to R.string.ed_bw).forEach { (fx, label) ->
+                                        add(FxTile(label, DocDetect.filter(small, fx).asImageBitmap()) { DocDetect.filter(it, fx) })
+                                    }
+                                }
+                            } finally { small.recycle() }
+                        }.getOrDefault(emptyList())
+                    }
+                }
+                Row(Modifier.fillMaxWidth().height(132.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    tiles.forEach { t ->
+                        Column(Modifier.clickable(enabled = !busy) { edit(t.apply) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(t.preview, null, Modifier.size(72.dp, 96.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                            Text(stringResource(t.label), color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        }
+                    }
                 }
             }
             if (mode != Mode.Crop) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -177,7 +211,7 @@ private fun CropView(file: File, onApply: (List<PointF>) -> Unit, onCancel: () -
         }
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onCancel) { Text(stringResource(R.string.ed_cancel), color = Color.White) }
-            TextButton({ pts?.let { onApply(DocDetect.order(it)) } }, enabled = pts != null) { Text(stringResource(R.string.ed_apply), color = primary) }
+            TextButton({ pts?.let { onApply(DocDetect.order(it)) } }, enabled = pts != null) { Text(stringResource(R.string.ui_done), color = primary) }
         }
     }
 }

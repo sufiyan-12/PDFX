@@ -60,7 +60,6 @@ import com.utilityapps.pdfx.engine.ml.DocDetect
 import java.util.concurrent.Executors
 import kotlin.math.hypot
 import kotlin.math.max
-import com.utilityapps.pdfx.engine.ml.autoClean
 import com.utilityapps.pdfx.engine.ml.splitBook
 import com.utilityapps.pdfx.ui.scan.CaptureType
 import kotlinx.coroutines.Dispatchers
@@ -152,8 +151,7 @@ fun CameraCapture(shots: List<File>, searchable: Boolean, onSearchable: (Boolean
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                     if (type != CaptureType.Book) {
                         scope.launch {
-                            // Pages and whiteboards are flattened and de-shadowed now; cards keep the full frame.
-                            if (pageLike) withContext(Dispatchers.IO) { runCatching { autoClean(file) } }
+                            // The photo is kept as shot; the review screen shows it with an adjustable crop area.
                             capture(file) // stays "shooting": the screen closes now, so no auto-shot can sneak in first
                         }
                         return

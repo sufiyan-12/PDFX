@@ -71,24 +71,8 @@ fun replaceScanPage(scan: File, index: Int, replacement: File, output: File) {
     } finally { tmp.deleteRecursively() }
 }
 
-/** Where [autoClean] keeps the untouched photo; also valid for edited copies (`photo_1_e99.jpg` -> `photo_1_raw.jpg`). */
-fun rawOf(file: File) = File(file.parentFile, file.nameWithoutExtension.substringBefore("_e") + "_raw.jpg")
+/** A page file's name without the `_e<n>` suffix its edits add (`photo_1_e99.jpg` -> `photo_1`). */
+fun baseName(file: File) = file.nameWithoutExtension.replace(Regex("_e\\d+$"), "")
 
-/**
- * Scan-style clean-up of a fresh photo, in place: flatten the detected page, then remove shadows.
- * No page found (or any failure) leaves the photo as shot; a cleaned photo keeps its original at [rawOf].
- */
-fun autoClean(file: File) {
-    val src = PdfEngine.loadImage(file)
-    try {
-        val q = DocDetect.detect(src) ?: return
-        // Pull the corners 1.5% inward so the page's own edge shadow stays out of the crop.
-        val cx = q.map { it.x }.average().toFloat(); val cy = q.map { it.y }.average().toFloat()
-        val flat = DocDetect.warp(src, q.map { android.graphics.PointF(cx + (it.x - cx) * 0.985f, cy + (it.y - cy) * 0.985f) })
-        val out = DocDetect.filter(flat, DocDetect.Fx.Enhance)
-        flat.recycle()
-        file.copyTo(rawOf(file), overwrite = true)
-        file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-        out.recycle()
-    } finally { src.recycle() }
-}
+/** Where the photo as shot is kept once a page is first edited; shared by every edited copy of that page. */
+fun rawOf(file: File) = File(file.parentFile, baseName(file) + "_raw.jpg")
