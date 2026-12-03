@@ -35,6 +35,13 @@ class DocDetectTest {
         }
     }
 
+    // Page running off the left edge (the real-world miss): better no outline than one that snaps to the frame.
+    @Test fun pageCutOffByFrameHasNoOutline() {
+        val cut = listOf(Point(-60.0, 100.0), Point(520.0, 140.0), Point(500.0, 700.0), Point(-80.0, 660.0))
+        val m = Mat(800, 600, CvType.CV_8UC1, Scalar(40.0)).also { Imgproc.fillConvexPoly(it, MatOfPoint(*cut.toTypedArray()), Scalar(230.0)) }
+        assertNull(DocDetect.detect(m))
+    }
+
     @Test fun blankFrameHasNoPage() = assertNull(DocDetect.detect(scene(false)))
 
     @Test fun warpFlattensToPageSize() {
