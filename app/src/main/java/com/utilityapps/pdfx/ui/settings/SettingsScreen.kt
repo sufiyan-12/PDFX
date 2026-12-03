@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.settings
 
+import com.utilityapps.pdfx.ui.NAV_SPACE
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -61,7 +62,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
             Icon(painterResource(R.drawable.ic_fs_chevron), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 30.dp + NAV_SPACE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PdfxTheme.colors.hero).clickable { open = SRow.PRO }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.home
 
+import com.utilityapps.pdfx.ui.NAV_SPACE
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -16,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.data.LibFile
 import com.utilityapps.pdfx.data.LibraryRepo
@@ -82,20 +85,18 @@ fun HomeScreen(
     var more by remember { mutableStateOf(false) }
     val shown = remember(tools, query) { searchTools(tools, query) }
     val quick = remember(tools) { QUICK.mapNotNull { id -> tools.firstOrNull { it.id == id } } }
-    // Light page behind the status bar: use dark icons here, restore the default for the other tabs.
-    val view = androidx.compose.ui.platform.LocalView.current
-    val lightBar = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    DisposableEffect(lightBar) {
-        val c = androidx.core.view.WindowCompat.getInsetsController((view.context as android.app.Activity).window, view)
-        c.isAppearanceLightStatusBars = lightBar
-        onDispose { c.isAppearanceLightStatusBars = false }
-    }
     val byCat = remember(tools) { tools.groupBy { it.category } }
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    Column(modifier) {
         // Top bar: menu (all tools), search, Pro. While searching, menu and Pro collapse so the field takes the full width.
         val focus = LocalFocusManager.current
         var focused by remember { mutableStateOf(false) }
         val searching = focused || query.isNotEmpty()
+        // Pinned; a shadow only below the bar fades in over the first 40dp of scrolling (read in the draw phase, so no recomposition).
+        Box(Modifier.fillMaxWidth().zIndex(1f).drawBehind {
+            val t = (scroll.value / 40.dp.toPx()).coerceIn(0f, 1f)
+            if (t > 0f) drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .12f * t), Color.Transparent), startY = size.height, endY = size.height + 10.dp.toPx()), topLeft = Offset(0f, size.height), size = Size(size.width, 10.dp.toPx()))
+        }.background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             AnimatedVisibility(!searching, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
                 IconButton({ more = true }) { Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.home2_menu)) }
@@ -107,7 +108,8 @@ fun HomeScreen(
                 IconButton(onPro) { Icon(painterResource(R.drawable.ic_fs_crown), stringResource(R.string.home2_pro), tint = Color(0xFFF2A900)) }
             }
         }
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        }
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 30.dp + NAV_SPACE + 80.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (query.isNotBlank()) {
                 if (shown.isEmpty()) Text(stringResource(R.string.home_no_tools), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 shown.forEach { ToolRow(it) { onTool(it.id) } }

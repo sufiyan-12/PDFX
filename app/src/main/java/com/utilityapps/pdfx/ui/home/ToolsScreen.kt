@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.home
 
+import com.utilityapps.pdfx.ui.NAV_SPACE
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +27,7 @@ fun ToolsScreen(tools: List<ToolItem>, onTool: (String) -> Unit, modifier: Modif
     Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.nav_tools), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
         ToolSearchField(q, { q = it })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 30.dp)) { ToolSections(tools, q, onTool) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 30.dp + NAV_SPACE)) { ToolSections(tools, q, onTool) }
     }
 }
 
