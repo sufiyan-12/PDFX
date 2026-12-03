@@ -36,7 +36,7 @@ fun PDFXTheme(mode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = false,
     val scheme = (if (p.isDark) darkColorScheme() else lightColorScheme()).copy(
         primary = p.primary, onPrimary = p.onPrimary, primaryContainer = p.surfaceVariant, onPrimaryContainer = p.text,
         secondaryContainer = p.surfaceVariant, onSecondaryContainer = p.text,
-        tertiary = p.heroEnd, onTertiary = Color.White, tertiaryContainer = p.surfaceVariant, onTertiaryContainer = p.text,
+        tertiary = p.accent, onTertiary = Color.White, tertiaryContainer = p.surfaceVariant, onTertiaryContainer = p.text,
         background = p.background, onBackground = p.text, surface = p.surface, onSurface = p.text,
         surfaceVariant = p.surfaceVariant, onSurfaceVariant = p.textSecondary,
         surfaceContainer = p.surface, surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surfaceVariant, surfaceContainerLow = p.background,
