@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.engine.PdfEngine
 import com.utilityapps.pdfx.engine.ml.DocDetect
+import com.utilityapps.pdfx.engine.ml.rawOf
 import com.utilityapps.pdfx.ui.theme.PdfxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -109,6 +110,9 @@ fun PageEditor(files: SnapshotStateList<File>, start: Int, onClose: () -> Unit, 
             }
             if (failed) Text(stringResource(R.string.ed_failed), Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
             if (mode == Mode.Filter) Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                // The untouched photo, kept by auto-clean; Undo still steps back.
+                val raw = rawOf(files[page])
+                if (raw.exists()) FilterChip(false, { edit { PdfEngine.loadImage(raw) } }, { Text(stringResource(R.string.ed_original)) }, enabled = !busy)
                 listOf(DocDetect.Fx.Enhance to R.string.ed_enhance, DocDetect.Fx.Gray to R.string.ed_gray, DocDetect.Fx.BlackWhite to R.string.ed_bw).forEach { (fx, label) ->
                     FilterChip(false, { edit { DocDetect.filter(it, fx) } }, { Text(stringResource(label)) }, enabled = !busy)
                 }

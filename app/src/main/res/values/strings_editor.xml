@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ed_crop">Crop</string>
+    <string name="ed_original">Original</string>
     <string name="ed_add_page">Add page</string>
     <string name="ed_rotate">Rotate</string>
     <string name="ed_filter">Filters</string>
