@@ -127,7 +127,7 @@ private fun KeepAlive(index: Int, current: Int, from: Int, loaded: Set<Int>, con
 private fun GlassNav(tabs: List<Pair<Int, Int>>, selected: Int, onTab: (Int) -> Unit, onScan: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     BoxWithConstraints(modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
-        Box(Modifier.fillMaxWidth().height(68.dp).shadow(12.dp, CircleShape).clip(CircleShape).background(Color.White).border(1.dp, cs.outline.copy(alpha = .12f), CircleShape)) {
+        Box(Modifier.fillMaxWidth().height(68.dp).shadow(12.dp, CircleShape).clip(CircleShape).background(cs.surface).border(1.dp, cs.outline.copy(alpha = .12f), CircleShape)) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEachIndexed { i, (label, icon) ->
                     if (i == 2) {

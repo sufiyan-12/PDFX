@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -35,6 +36,7 @@ fun PDFXTheme(mode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = false,
     val scheme = (if (p.isDark) darkColorScheme() else lightColorScheme()).copy(
         primary = p.primary, onPrimary = p.onPrimary, primaryContainer = p.surfaceVariant, onPrimaryContainer = p.text,
         secondaryContainer = p.surfaceVariant, onSecondaryContainer = p.text,
+        tertiary = p.heroEnd, onTertiary = Color.White, tertiaryContainer = p.surfaceVariant, onTertiaryContainer = p.text,
         background = p.background, onBackground = p.text, surface = p.surface, onSurface = p.text,
         surfaceVariant = p.surfaceVariant, onSurfaceVariant = p.textSecondary,
         surfaceContainer = p.surface, surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surfaceVariant, surfaceContainerLow = p.background,

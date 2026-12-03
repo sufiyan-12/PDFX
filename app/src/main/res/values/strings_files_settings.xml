@@ -34,7 +34,7 @@
     <string name="fs_clear_cache_msg">Temporary files will be deleted. Your documents are not affected.</string>
     <string name="fs_offline_line">Works offline. Your documents never leave your phone.</string>
     <string name="fs_version">Version %1$s</string>
-    <string name="fs_theme_system">Emerald (System)</string>
+    <string name="fs_theme_system">Navy (System)</string>
     <string name="fs_theme_light">Light</string>
     <string name="fs_theme_dark">Dark</string>
     <string name="fs_theme_black">Black (AMOLED)</string>
