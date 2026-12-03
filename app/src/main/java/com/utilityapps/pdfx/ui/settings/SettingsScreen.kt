@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.settings
 
+import com.utilityapps.pdfx.ui.components.cardEntrance
 import com.utilityapps.pdfx.ui.NAV_SPACE
 import android.content.Context
 import android.text.format.Formatter
@@ -64,7 +65,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 30.dp + NAV_SPACE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PdfxTheme.colors.hero).clickable { open = SRow.PRO }.padding(16.dp),
+        Row(Modifier.cardEntrance(0).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PdfxTheme.colors.hero).clickable { open = SRow.PRO }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon(painterResource(R.drawable.ic_fs_crown), null, Modifier.size(32.dp), tint = Color.White)
             Column(Modifier.weight(1f)) {
@@ -73,7 +74,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
             }
             Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = Color.White)
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
+        Card(Modifier.cardEntrance(1), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
             row(R.drawable.ic_fs_palette, R.string.fs_appearance, stringResource(themeName(s.theme)), SRow.THEME)
             row(R.drawable.ic_document, R.string.settings_page_size, stringResource(sizeName(s.pageSize)), SRow.PAGE)
             row(R.drawable.ic_image_size, R.string.settings_dpi, "${s.dpi} DPI", SRow.DPI)
@@ -85,7 +86,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
                 Switch(s.autoSave, { upd { c -> c.copy(autoSave = it) } })
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
+        Card(Modifier.cardEntrance(2), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
             row(R.drawable.ic_folder, R.string.fs_storage, cache, SRow.CACHE)
             row(R.drawable.ic_lock, R.string.fs_privacy, null, SRow.PRIVACY)
             row(R.drawable.ic_info, R.string.fs_about, "v$version", SRow.ABOUT)

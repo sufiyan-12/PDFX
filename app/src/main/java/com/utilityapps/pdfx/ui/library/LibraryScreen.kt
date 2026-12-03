@@ -1,5 +1,7 @@
 package com.utilityapps.pdfx.ui.library
 
+import com.utilityapps.pdfx.ui.components.cardEntrance
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -95,8 +97,8 @@ fun LibraryScreen(
             }
             if (files.isEmpty()) Text(stringResource(R.string.library_empty), Modifier.padding(24.dp))
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(files, key = { it.path }) { f ->
-                    Card(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                itemsIndexed(files, key = { _, f -> f.path }) { i, f ->
+                    Card(Modifier.cardEntrance(i).fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) { ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = { IconTile(R.drawable.ic_document, PdfxTheme.colors.danger, 44.dp) },

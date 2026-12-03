@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui
 
+import com.utilityapps.pdfx.ui.components.LocalEntrance
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -61,6 +62,7 @@ fun MainShell(
     var version by remember { mutableIntStateOf(0) }
     LaunchedEffect(tab, version) { recents = repo.list(recentsOnly = true, limit = 20).filter { java.io.File(it.path).exists() }.take(10) }
     val tabs = listOf(R.string.nav_home to R.drawable.ic_home, R.string.nav_files to R.drawable.ic_folder, R.string.nav_scan to R.drawable.ic_camera, R.string.nav_tools to R.drawable.ic_organize, R.string.nav_settings to R.drawable.ic_settings)
+    var from by remember { mutableIntStateOf(tab) }
     var loaded by remember { mutableStateOf(setOf(tab)) }
     LaunchedEffect(tab) { loaded += tab }
     LaunchedEffect(Unit) { for (i in listOf(3, 1, 4)) { delay(500); loaded += i } }
@@ -90,12 +92,12 @@ fun MainShell(
         Box(Modifier.fillMaxSize().nestedScroll(hider)) {
             val m = Modifier.padding(pad)
             // Tabs stay composed once visited (and are pre-warmed one by one), so switching only measures and draws.
-            KeepAlive(0, tab, loaded) { HomeScreen(tools, recents, onTool, onOpenFile, m, repo = repo, onChanged = { version++ }) }
-            KeepAlive(1, tab, loaded) { LibraryScreen(repo, onOpenFile, m.padding(bottom = NAV_SPACE), onScan = { onTool("Scan") }, onImagesToPdf = { onTool("ImagesToPdf") }) }
-            KeepAlive(3, tab, loaded) { ToolsScreen(tools, onTool, m) }
-            KeepAlive(4, tab, loaded) { SettingsScreen(settings, m) }
+            KeepAlive(0, tab, from, loaded) { HomeScreen(tools, recents, onTool, onOpenFile, m, repo = repo, onChanged = { version++ }) }
+            KeepAlive(1, tab, from, loaded) { LibraryScreen(repo, onOpenFile, m.padding(bottom = NAV_SPACE), onScan = { onTool("Scan") }, onImagesToPdf = { onTool("ImagesToPdf") }) }
+            KeepAlive(3, tab, from, loaded) { ToolsScreen(tools, onTool, m) }
+            KeepAlive(4, tab, from, loaded) { SettingsScreen(settings, m) }
             val show by animateFloatAsState(if (navVisible) 1f else 0f, tween(280), label = "navShow")
-            if (show > 0f) GlassNav(tabs, tab, { tab = it }, { onTool("Scan") }, Modifier.align(Alignment.BottomCenter).graphicsLayer {
+            if (show > 0f) GlassNav(tabs, tab, { from = tab; tab = it }, { onTool("Scan") }, Modifier.align(Alignment.BottomCenter).graphicsLayer {
                 alpha = show; scaleX = .6f + .4f * show; scaleY = scaleX; transformOrigin = TransformOrigin(.5f, 1f); translationY = (1f - show) * 24.dp.toPx()
             })
         }
@@ -105,11 +107,19 @@ fun MainShell(
 internal val NAV_SPACE = 80.dp
 
 @Composable
-private fun KeepAlive(index: Int, current: Int, loaded: Set<Int>, content: @Composable () -> Unit) {
+private fun KeepAlive(index: Int, current: Int, from: Int, loaded: Set<Int>, content: @Composable () -> Unit) {
     if (index !in loaded) return
-    Box(Modifier.layout { m, c ->
-        if (index == current) m.measure(c).let { p -> layout(p.width, p.height) { p.place(0, 0) } } else layout(0, 0) {}
-    }) { content() }
+    var tick by remember { mutableIntStateOf(if (index == current) 1 else 0) }
+    var counted by remember { mutableStateOf(false) } // the initial tab's first entrance is already covered by tick = 1
+    LaunchedEffect(index == current) { if (index == current && counted) tick++ else counted = true }
+    // Fade-through (old fades out before the new fades in) plus a short slide: the new tab enters from the side it lies on, the old one leaves towards its side.
+    val p by animateFloatAsState(if (index == current) 1f else 0f, tween(260), label = "tabShow")
+    val dir = Integer.signum(if (index == current) index - from else index - current)
+    Box(
+        Modifier.layout { m, c ->
+            if (index == current || p > 0f) m.measure(c).let { q -> layout(q.width, q.height) { q.place(0, 0) } } else layout(0, 0) {}
+        }.graphicsLayer { alpha = ((p - .35f) / .65f).coerceIn(0f, 1f); translationX = dir * (1f - p) * 48.dp.toPx() },
+    ) { CompositionLocalProvider(LocalEntrance provides tick) { content() } }
 }
 
 /** Floating white capsule nav: Scan sits inside it as a circle, and a bubble slides behind the selected tab. */

@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.home
 
+import com.utilityapps.pdfx.ui.components.cardEntrance
 import com.utilityapps.pdfx.ui.NAV_SPACE
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -53,10 +54,10 @@ internal fun ToolSections(tools: List<ToolItem>, query: String, onTool: (String)
     val shown = remember(tools, query) { searchTools(tools, query) }
     if (shown.isEmpty()) Text(stringResource(R.string.home_no_tools), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        shown.groupBy { it.category }.toSortedMap().forEach { (cat, items) ->
+        shown.groupBy { it.category }.toSortedMap().entries.forEachIndexed { idx, (cat, items) ->
             var open by rememberSaveable(cat.name) { mutableStateOf(false) }
             val expanded = open || query.isNotBlank()
-            Card(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), CardDefaults.cardElevation(1.dp)) {
+            Card(Modifier.cardEntrance(idx).fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), CardDefaults.cardElevation(1.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { open = !open }.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     IconTile(items.first().icon, cat.tint(), 44.dp)
                     Column(Modifier.weight(1f)) {

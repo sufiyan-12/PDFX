@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.home
 
+import com.utilityapps.pdfx.ui.components.cardEntrance
 import com.utilityapps.pdfx.ui.NAV_SPACE
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -115,14 +116,14 @@ fun HomeScreen(
                 shown.forEach { ToolRow(it) { onTool(it.id) } }
             } else {
                 if (recents.isNotEmpty()) {
-                    Column(Modifier.padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.cardEntrance(0).padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.home_recent), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     // Bleeds to the screen edge so the row visibly scrolls.
                     LazyRow(Modifier.layout { m, c -> val p = m.measure(c.copy(maxWidth = c.maxWidth + 16.dp.roundToPx())); layout(c.maxWidth, p.height) { p.place(0, 0) } },
                         horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) { items(recents, key = { it.path }) { f -> RecentCard(f, { fileSheet = FileSheet.ROW to f }) { onOpenFile(f.uri()) } } }
                     }
                 }
-                ToolCard(stringResource(R.string.home2_top_picks), MaterialTheme.colorScheme.primary, quick.size) {
+                Box(Modifier.cardEntrance(1)) { ToolCard(stringResource(R.string.home2_top_picks), MaterialTheme.colorScheme.primary, quick.size) {
                     (quick + null).chunked(4).forEachIndexed { r, row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEachIndexed { i, t ->
@@ -132,16 +133,16 @@ fun HomeScreen(
                             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                }
-                CategoryCard(R.string.home2_compress_optimize, byCat[ToolCategory.OPTIMIZE], onTool)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                } }
+                Box(Modifier.cardEntrance(2)) { CategoryCard(R.string.home2_compress_optimize, byCat[ToolCategory.OPTIMIZE], onTool) }
+                Row(Modifier.cardEntrance(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CodeCard(R.string.home2_scan_qr, R.drawable.ic_qr, Modifier.weight(1f)) { onTool("QrScan") }
                     CodeCard(R.string.home2_scan_barcode, R.drawable.ic_barcode, Modifier.weight(1f)) { onTool("QrScan:bar") }
                 }
-                CategoryCard(R.string.home2_convert_to, byCat[ToolCategory.CONVERT_TO], onTool)
-                CategoryCard(R.string.home2_convert_from, byCat[ToolCategory.CONVERT_FROM], onTool)
-                CategoryCard(R.string.home2_image_tools, byCat[ToolCategory.IMAGE], onTool)
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.cardEntrance(4)) { CategoryCard(R.string.home2_convert_to, byCat[ToolCategory.CONVERT_TO], onTool) }
+                Box(Modifier.cardEntrance(5)) { CategoryCard(R.string.home2_convert_from, byCat[ToolCategory.CONVERT_FROM], onTool) }
+                Box(Modifier.cardEntrance(6)) { CategoryCard(R.string.home2_image_tools, byCat[ToolCategory.IMAGE], onTool) }
+                Column(Modifier.cardEntrance(7).fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Image(painterResource(R.drawable.ic_logo), null, Modifier.size(44.dp))
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.fs_ob_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

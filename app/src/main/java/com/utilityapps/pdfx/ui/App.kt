@@ -27,6 +27,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.hypot
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -111,22 +132,57 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
     PDFXTheme(s.theme, s.dynamicColor) {
         if (!s.onboarded) { Onboarding(onDone = { store.update { it.copy(onboarded = true) } }); return@PDFXTheme }
         BackHandler(screen != Screen.Home) { onScreen(Screen.Home) }
-        when (screen) {
-            Screen.Home -> MainShell(
-                tools = remember(ctx) { Tool.entries.map { defaultToolItem(it.name, ctx.getString(it.label)) } },
-                repo = repo, settings = store,
-                // "Tool:variant" lets one tool open pre-set (e.g. QrScan:bar).
-                onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it.substringBefore(':')), variant = it.substringAfter(':', "").ifEmpty { null })) },
-                onOpenFile = { onScreen(Screen.Viewer(it)) },
-            )
-            is Screen.Viewer -> {
-                LaunchedEffect(screen.uri) {
-                    val f = withContext(Dispatchers.IO) { runCatching { ctx.persistRecent(screen.uri) }.getOrNull() }
-                    if (f != null) repo.record(f.absolutePath, f.name, f.length())
-                }
-                ViewerScreen(screen.uri, lastPageStore = remember { SharedPrefsLastPageStore(ctx) }) { onScreen(Screen.Home) }
+        // Home stays composed underneath; a tool/viewer screen grows out of the last touch point over it, and shrinks back on close.
+        var origin by remember { mutableStateOf(Offset.Unspecified) }
+        var shown by remember { mutableStateOf(screen) }
+        var refresh by remember { mutableIntStateOf(0) }
+        val reveal = remember { Animatable(if (screen == Screen.Home) 0f else 1f) }
+        LaunchedEffect(screen) {
+            if (screen != Screen.Home) {
+                val opening = shown == Screen.Home
+                shown = screen
+                if (opening) { reveal.snapTo(0f); reveal.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
+            } else if (shown != Screen.Home) {
+                refresh++ // the tool may have added files: rebuild Home behind the closing animation
+                reveal.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
+                shown = Screen.Home
             }
-            is Screen.ToolRun -> ToolScreen(screen.tool, screen.uris, { onScreen(Screen.Home) }, variant = screen.variant) { onScreen(Screen.Viewer(it)) }
+        }
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope { while (true) { val e = awaitPointerEvent(PointerEventPass.Initial); e.changes.firstOrNull { it.pressed }?.let { origin = it.position } } }
+        }) {
+            key(refresh) {
+                MainShell(
+                    tools = remember(ctx) { Tool.entries.map { defaultToolItem(it.name, ctx.getString(it.label)) } },
+                    repo = repo, settings = store,
+                    // "Tool:variant" lets one tool open pre-set (e.g. QrScan:bar).
+                    onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it.substringBefore(':')), variant = it.substringAfter(':', "").ifEmpty { null })) },
+                    onOpenFile = { onScreen(Screen.Viewer(it)) },
+                )
+            }
+            val top = shown
+            if (top != Screen.Home) Box(Modifier.fillMaxSize().graphicsLayer {
+                val o = if (origin.isSpecified) origin else Offset(size.width / 2, size.height / 2)
+                val r = reveal.value * hypot(maxOf(o.x, size.width - o.x), maxOf(o.y, size.height - o.y))
+                clip = true
+                shape = object : Shape {
+                    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
+                        Outline.Generic(Path().apply { addOval(Rect(o, r)) })
+                }
+                alpha = (reveal.value * 4f).coerceIn(0f, 1f)
+            }) {
+                when (top) {
+                    Screen.Home -> {}
+                    is Screen.Viewer -> {
+                        LaunchedEffect(top.uri) {
+                            val f = withContext(Dispatchers.IO) { runCatching { ctx.persistRecent(top.uri) }.getOrNull() }
+                            if (f != null) repo.record(f.absolutePath, f.name, f.length())
+                        }
+                        ViewerScreen(top.uri, lastPageStore = remember { SharedPrefsLastPageStore(ctx) }) { onScreen(Screen.Home) }
+                    }
+                    is Screen.ToolRun -> ToolScreen(top.tool, top.uris, { onScreen(Screen.Home) }, variant = top.variant) { onScreen(Screen.Viewer(it)) }
+                }
+            }
         }
     }
 }
