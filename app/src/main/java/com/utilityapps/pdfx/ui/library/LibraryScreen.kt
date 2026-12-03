@@ -16,6 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import com.utilityapps.pdfx.ui.home.RecentCard
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.utilityapps.pdfx.R
@@ -59,10 +64,12 @@ fun LibraryScreen(
     var files by remember { mutableStateOf(emptyList<LibFile>()) }
     var folders by remember { mutableStateOf(emptyList<String>()) }
     var sheet by remember { mutableStateOf<Pair<FileSheet, LibFile>?>(null) }
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("library", Context.MODE_PRIVATE) }
+    var grid by remember { mutableStateOf(prefs.getBoolean("grid", false)) }
     var sortSheet by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val ctx = LocalContext.current
     LaunchedEffect(query, tab, sort, folder, version) {
         files = repo.list(query, sort, tab == Tab.FAV, if (tab == Tab.ALL) folder else null, recentsOnly = tab == Tab.RECENT)
         folders = repo.folders()
@@ -78,10 +85,13 @@ fun LibraryScreen(
     }
 
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.fs_files), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                 IconButton({ searching = !searching; if (!searching) query = "" }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.fs_search)) }
+                IconButton({ grid = !grid; prefs.edit().putBoolean("grid", grid).apply() }) {
+                    Icon(painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_view_grid), stringResource(if (grid) R.string.fs_view_list else R.string.fs_view_grid))
+                }
                 IconButton({ sortSheet = true }) { Icon(painterResource(R.drawable.ic_fs_tune), stringResource(R.string.fs_sort_by)) }
             }
             if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -96,29 +106,11 @@ fun LibraryScreen(
                 items(folders) { f -> FilterChip(folder == f, { folder = if (folder == f) null else f }, { Text(f) }, Modifier.heightIn(min = 48.dp)) }
             }
             if (files.isEmpty()) Text(stringResource(R.string.library_empty), Modifier.padding(24.dp))
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                itemsIndexed(files, key = { _, f -> f.path }) { i, f ->
-                    Card(Modifier.cardEntrance(i).fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) { ListItem(
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        leadingContent = { IconTile(R.drawable.ic_document, PdfxTheme.colors.danger, 44.dp) },
-                        headlineContent = { Text(f.name, maxLines = 1) },
-                        supportingContent = {
-                            Text(stringResource(R.string.fs_row_sub, Formatter.formatShortFileSize(ctx, f.size),
-                                DateUtils.getRelativeTimeSpanString(maxOf(f.opened, f.modified), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)))
-                        },
-                        trailingContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton({ act { repo.setFavorite(f.path, !f.favorite) } }) {
-                                    Icon(painterResource(if (f.favorite) R.drawable.ic_fs_star else R.drawable.ic_fs_star_outline), stringResource(R.string.cd_favorite),
-                                        tint = if (f.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                IconButton({ sheet = FileSheet.ROW to f }) { Icon(painterResource(R.drawable.ic_fs_more), stringResource(R.string.fs_more)) }
-                            }
-                        },
-                        modifier = Modifier.combinedClickable(onLongClick = { sheet = FileSheet.ROW to f }) { open(f) },
-                    ) }
-                }
+            if (grid) LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                gridItems(files, key = { it.path }) { f -> RecentCard(f, { sheet = FileSheet.ROW to f }, Modifier.fillMaxWidth()) { open(f) } }
+            } else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                itemsIndexed(files, key = { _, f -> f.path }) { i, f -> FileRow(f, ctx, Modifier.cardEntrance(i), { sheet = FileSheet.ROW to f }) { open(f) } }
             }
         }
         FloatingActionButton({ addSheet = true }, Modifier.align(Alignment.BottomEnd).padding(20.dp), shape = CircleShape,
@@ -138,4 +130,27 @@ fun LibraryScreen(
         { sort = it }, { sortSheet = false })
 
     FileSheets(sheet, { sheet = it }, repo, folders, ::open) { version++ }
+}
+
+/** One file: themed icon tile, name (2 lines max) with a small star when favourited, "size · age" below; the whole card opens, long-press or ⋮ opens the actions. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FileRow(f: LibFile, ctx: Context, modifier: Modifier, onMore: () -> Unit, onOpen: () -> Unit) {
+    Card(modifier.fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
+        Row(Modifier.combinedClickable(onLongClick = onMore, onClick = onOpen).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(R.drawable.ic_document, MaterialTheme.colorScheme.primary, 48.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(f.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (f.favorite) Icon(painterResource(R.drawable.ic_fs_star), stringResource(R.string.cd_favorite), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+                Text(stringResource(R.string.fs_row_sub, Formatter.formatShortFileSize(ctx, f.size),
+                    DateUtils.getRelativeTimeSpanString(maxOf(f.opened, f.modified), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE)),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onMore) { Icon(painterResource(R.drawable.ic_fs_more), stringResource(R.string.fs_more)) }
+        }
+    }
 }

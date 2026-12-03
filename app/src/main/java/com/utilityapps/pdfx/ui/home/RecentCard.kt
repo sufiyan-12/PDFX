@@ -19,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,16 +55,16 @@ fun firstPage(path: String, width: Int = 360): Bitmap? = runCatching {
 /** First-page preview + name; tap opens the file. */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-fun RecentCard(f: LibFile, onLongClick: () -> Unit, onClick: () -> Unit) {
+fun RecentCard(f: LibFile, onLongClick: () -> Unit, modifier: Modifier = Modifier.width(132.dp), onClick: () -> Unit) {
     val bmp by produceState(thumbs.get(f.path), f.path) {
         if (value == null) value = withContext(Dispatchers.IO) { firstPage(f.path) }?.also { thumbs.put(f.path, it) }
     }
     val outline = MaterialTheme.colorScheme.outlineVariant
-    Column(Modifier.width(132.dp).clip(RoundedCornerShape(16.dp)).combinedClickable(onLongClick = onLongClick, onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).combinedClickable(onLongClick = onLongClick, onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f / 1.414f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .border(1.dp, outline, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
             bmp?.let { Image(it.asImageBitmap(), f.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                ?: Image(painterResource(R.drawable.ic_document), null, Modifier.size(36.dp)) // unrenderable (encrypted/damaged) or still loading
+                ?: Icon(painterResource(R.drawable.ic_document), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary) // unrenderable (encrypted/damaged) or still loading
         }
         // minLines keeps every card the same height.
         Text(f.name, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)

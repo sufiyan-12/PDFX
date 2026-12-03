@@ -5,6 +5,8 @@
     <string name="fs_tab_all">All</string>
     <string name="fs_tab_fav">Favorites</string>
     <string name="fs_sort_by">Sort by</string>
+    <string name="fs_view_grid">Grid view</string>
+    <string name="fs_view_list">List view</string>
     <string name="fs_add">Add</string>
     <string name="fs_open_pdf">Open a PDF</string>
     <string name="fs_scan">Scan</string>
