@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.data.DEFAULT_NAME_PATTERN
@@ -53,21 +54,21 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
     fun upd(f: (Settings) -> Settings) = store.update(f)
 
     @Composable fun row(icon: Int, label: Int, value: String?, r: SRow) =
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = r }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(label), Modifier.weight(1f))
-            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = r }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(painterResource(icon), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Icon(painterResource(R.drawable.ic_fs_chevron), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PdfxTheme.colors.hero).clickable { open = SRow.PRO }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon(painterResource(R.drawable.ic_fs_crown), null, Modifier.size(32.dp), tint = Color.White)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.fs_pro), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.fs_pro_sub), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.fs_pro), color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.fs_pro_sub), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = Color.White)
         }
@@ -77,9 +78,9 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
             row(R.drawable.ic_image_size, R.string.settings_dpi, "${s.dpi} DPI", SRow.DPI)
             row(R.drawable.ic_compress, R.string.settings_compression, stringResource(qualityName(s.compression)), SRow.COMPRESSION)
             row(R.drawable.ic_fs_edit, R.string.settings_name_pattern, null, SRow.PATTERN)
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Icon(painterResource(R.drawable.ic_layers), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.fs_autosave), Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(painterResource(R.drawable.ic_layers), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.fs_autosave), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Switch(s.autoSave, { upd { c -> c.copy(autoSave = it) } })
             }
         }

@@ -7,7 +7,10 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,11 +40,6 @@ import java.util.Date
 fun LibFile.uri(): Uri = if (path.startsWith("content:") || path.startsWith("file:")) Uri.parse(path) else Uri.fromFile(File(path))
 
 private enum class Tab { RECENT, ALL, FAV }
-private enum class Sheet { ROW, RENAME, MOVE, DELETE, INFO }
-
-// shortcut: only app-library files are shareable via FileProvider (see file_paths.xml); other entries share their content:// uri.
-private fun LibFile.shareUri(ctx: Context): Uri =
-    if (path.startsWith("content:")) Uri.parse(path) else FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(path.removePrefix("file:")))
 
 /** Files tab: Recent/All/Favorites, search (name + OCR content), sort, add FAB; every file action is a bottom sheet. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -58,7 +56,7 @@ fun LibraryScreen(
     var version by remember { mutableIntStateOf(0) }
     var files by remember { mutableStateOf(emptyList<LibFile>()) }
     var folders by remember { mutableStateOf(emptyList<String>()) }
-    var sheet by remember { mutableStateOf<Pair<Sheet, LibFile>?>(null) }
+    var sheet by remember { mutableStateOf<Pair<FileSheet, LibFile>?>(null) }
     var sortSheet by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -96,9 +94,11 @@ fun LibraryScreen(
                 items(folders) { f -> FilterChip(folder == f, { folder = if (folder == f) null else f }, { Text(f) }, Modifier.heightIn(min = 48.dp)) }
             }
             if (files.isEmpty()) Text(stringResource(R.string.library_empty), Modifier.padding(24.dp))
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(files, key = { it.path }) { f ->
-                    ListItem(
+                    Card(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) { ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = { IconTile(R.drawable.ic_document, PdfxTheme.colors.danger, 44.dp) },
                         headlineContent = { Text(f.name, maxLines = 1) },
                         supportingContent = {
@@ -111,11 +111,11 @@ fun LibraryScreen(
                                     Icon(painterResource(if (f.favorite) R.drawable.ic_fs_star else R.drawable.ic_fs_star_outline), stringResource(R.string.cd_favorite),
                                         tint = if (f.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton({ sheet = Sheet.ROW to f }) { Icon(painterResource(R.drawable.ic_fs_more), stringResource(R.string.fs_more)) }
+                                IconButton({ sheet = FileSheet.ROW to f }) { Icon(painterResource(R.drawable.ic_fs_more), stringResource(R.string.fs_more)) }
                             }
                         },
-                        modifier = Modifier.combinedClickable(onLongClick = { sheet = Sheet.ROW to f }) { open(f) },
-                    )
+                        modifier = Modifier.combinedClickable(onLongClick = { sheet = FileSheet.ROW to f }) { open(f) },
+                    ) }
                 }
             }
         }
@@ -135,46 +135,5 @@ fun LibraryScreen(
         { ctx.getString(when (it) { LibSort.DATE -> R.string.sort_date; LibSort.NAME -> R.string.sort_name; LibSort.SIZE -> R.string.sort_size }) },
         { sort = it }, { sortSheet = false })
 
-    sheet?.let { (kind, f) ->
-        val close = { sheet = null }
-        when (kind) {
-            Sheet.ROW -> ActionSheet(f.name, listOf(
-                SheetAction(R.drawable.ic_document, ctx.getString(R.string.fs_open)) { open(f) },
-                SheetAction(R.drawable.ic_fs_share, ctx.getString(R.string.fs_share)) {
-                    runCatching {
-                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
-                            .putExtra(Intent.EXTRA_STREAM, f.shareUri(ctx)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
-                    }
-                },
-                SheetAction(R.drawable.ic_fs_edit, ctx.getString(R.string.cd_rename)) { sheet = Sheet.RENAME to f },
-                SheetAction(R.drawable.ic_folder, ctx.getString(R.string.move_to_folder)) { sheet = Sheet.MOVE to f },
-                SheetAction(if (f.favorite) R.drawable.ic_fs_star else R.drawable.ic_fs_star_outline, ctx.getString(if (f.favorite) R.string.fs_unfavorite else R.string.fs_favorite)) { act { repo.setFavorite(f.path, !f.favorite) } },
-                SheetAction(R.drawable.ic_info, ctx.getString(R.string.fs_info)) { sheet = Sheet.INFO to f },
-                SheetAction(R.drawable.ic_delete, ctx.getString(R.string.delete), danger = true) { sheet = Sheet.DELETE to f },
-            )) { close() }
-            Sheet.DELETE -> ConfirmSheet(stringResource(R.string.delete_title, f.name),
-                stringResource(if (f.inLibrary) R.string.delete_body_library else R.string.delete_body_index), stringResource(R.string.delete),
-                { act { repo.delete(f) } }, close, danger = true)
-            Sheet.INFO -> PdfxSheet(close, stringResource(R.string.fs_info)) {
-                listOf(R.string.fs_name to f.name, R.string.fs_size to Formatter.formatFileSize(ctx, f.size),
-                    R.string.fs_date to DateFormat.getDateTimeInstance().format(Date(f.modified)), R.string.fs_path to f.path).forEach { (l, v) ->
-                    Text(stringResource(l), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(v, Modifier.padding(bottom = 8.dp))
-                }
-            }
-            Sheet.RENAME, Sheet.MOVE -> {
-                val rename = kind == Sheet.RENAME
-                var text by remember(f.path, kind) { mutableStateOf(if (rename) f.name else f.folder) }
-                PdfxSheet(close, stringResource(if (rename) R.string.cd_rename else R.string.move_to_folder)) {
-                    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { if (!rename) Text(stringResource(R.string.fs_folder_hint)) })
-                    if (!rename) (listOf("") + folders).forEach { n ->
-                        TextButton({ text = n }, Modifier.heightIn(min = 48.dp)) { Text(n.ifEmpty { stringResource(R.string.fs_no_folder) }) }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    PrimaryButton(stringResource(R.string.fs_save), { act { if (rename) repo.rename(f, text) else repo.moveToFolder(f.path, text) }; close() }, enabled = !rename || text.isNotBlank())
-                }
-            }
-        }
-    }
+    FileSheets(sheet, { sheet = it }, repo, folders, ::open) { version++ }
 }

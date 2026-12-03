@@ -75,8 +75,8 @@ private fun SmallIcon(icon: Int, desc: String, rotate: Float, onClick: () -> Uni
 
 /** Rounded file row: drag-handle look, optional thumbnail, name + size, reorder arrows, remove. */
 @Composable
-fun FileCard(file: File, title: String, thumb: Boolean, reorder: Boolean, onUp: () -> Unit, onDown: () -> Unit, onRemove: () -> Unit, extra: @Composable () -> Unit = {}) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+fun FileCard(file: File, title: String, thumb: Boolean, reorder: Boolean, onUp: () -> Unit, onDown: () -> Unit, onRemove: () -> Unit, onOpen: (() -> Unit)? = null, extra: @Composable () -> Unit = {}) {
+    Surface(Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onOpen) else Modifier), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (reorder) Icon(painterResource(R.drawable.ic_tf_drag_handle), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             if (thumb) Thumb(file) else IconTile(R.drawable.ic_document, PdfxTheme.colors.danger, size = 40.dp)

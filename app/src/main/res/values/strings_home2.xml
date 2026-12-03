@@ -7,4 +7,14 @@
     <string name="home2_tools_count">%1$d tools</string>
     <string name="home2_expand">Expand</string>
     <string name="home2_collapse">Collapse</string>
+    <string name="home2_menu">Menu</string>
+    <string name="home2_pro">Go Pro</string>
+    <string name="home2_top_picks">Top Picks</string>
+    <string name="home2_tool_count">%1$d tools</string>
+    <string name="home2_compress_optimize">Compress &amp; Optimize</string>
+    <string name="home2_scan_qr">Scan QR</string>
+    <string name="home2_scan_barcode">Scan Barcode</string>
+    <string name="home2_convert_to">Convert to PDF</string>
+    <string name="home2_convert_from">Convert from PDF</string>
+    <string name="home2_image_tools">Image tools</string>
 </resources>

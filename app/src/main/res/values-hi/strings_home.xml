@@ -26,6 +26,7 @@
     <string name="filter_favorites">पसंदीदा</string>
     <string name="cd_favorite">पसंदीदा</string>
     <string name="cd_rename">नाम बदलें</string>
+    <string name="cd_close">बंद करें</string>
     <string name="cd_delete">हटाएं</string>
     <string name="move_to_folder">फ़ोल्डर में ले जाएं</string>
     <string name="delete">हटाएं</string>

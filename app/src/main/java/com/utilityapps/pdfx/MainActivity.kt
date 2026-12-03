@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.utilityapps.pdfx.engine.PdfEngine
 import com.utilityapps.pdfx.files.clearCache
 import com.utilityapps.pdfx.ui.App
@@ -21,6 +22,12 @@ class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf<Screen>(Screen.Home)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Exit animation: logo pops up and fades, then the splash fades away over the app.
+        installSplashScreen().setOnExitAnimationListener { splash ->
+            val icon = splash.iconView
+            icon.animate().scaleX(1.3f).scaleY(1.3f).alpha(0f).setDuration(350).start()
+            splash.view.animate().alpha(0f).setStartDelay(150).setDuration(250).withEndAction { splash.remove() }.start()
+        }
         super.onCreate(savedInstanceState)
         PdfEngine.init(this)
         if (savedInstanceState == null) {

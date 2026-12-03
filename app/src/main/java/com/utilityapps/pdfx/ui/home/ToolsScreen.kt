@@ -26,14 +26,14 @@ fun ToolsScreen(tools: List<ToolItem>, onTool: (String) -> Unit, modifier: Modif
     Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.nav_tools), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
         ToolSearchField(q, { q = it })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ToolSections(tools, q, onTool) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 30.dp)) { ToolSections(tools, q, onTool) }
     }
 }
 
 @Composable
-internal fun ToolSearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun ToolSearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
     TextField(value, onChange, modifier.fillMaxWidth().heightIn(min = 56.dp), singleLine = true, shape = RoundedCornerShape(28.dp),
-        placeholder = { Text(stringResource(R.string.home_search)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+        placeholder = { Text(stringResource(R.string.home_search)) }, leadingIcon = leading ?: { Icon(painterResource(R.drawable.ic_search), null) }, trailingIcon = trailing,
         colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
 }

@@ -50,7 +50,7 @@ enum class Tool(@StringRes val label: Int, val pick: Pick) {
     Compress(R.string.tool_compress, Pick.PDF),
     ImagesToPdf(R.string.tool_imagestopdf, Pick.IMAGES),
     PdfToImages(R.string.tool_pdftoimages, Pick.PDF),
-    Scan(R.string.tool_scan, Pick.NONE),
+    Scan(R.string.tool_scan, Pick.CAMERA),
     Camera(R.string.tool_camera, Pick.CAMERA),
     ExtractText(R.string.tool_extracttext, Pick.PDF_OR_IMAGE),
     QrScan(R.string.tool_qrscan, Pick.CODE),
@@ -97,7 +97,7 @@ enum class Tool(@StringRes val label: Int, val pick: Pick) {
 sealed interface Screen {
     data object Home : Screen
     data class Viewer(val uri: Uri) : Screen
-    data class ToolRun(val tool: Tool, val uris: List<Uri> = emptyList()) : Screen
+    data class ToolRun(val tool: Tool, val uris: List<Uri> = emptyList(), val variant: String? = null) : Screen
 }
 
 @Composable
@@ -115,7 +115,8 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
             Screen.Home -> MainShell(
                 tools = remember(ctx) { Tool.entries.map { defaultToolItem(it.name, ctx.getString(it.label)) } },
                 repo = repo, settings = store,
-                onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it))) },
+                // "Tool:variant" lets one tool open pre-set (e.g. QrScan:bar).
+                onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it.substringBefore(':')), variant = it.substringAfter(':', "").ifEmpty { null })) },
                 onOpenFile = { onScreen(Screen.Viewer(it)) },
             )
             is Screen.Viewer -> {
@@ -125,7 +126,7 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
                 }
                 ViewerScreen(screen.uri, lastPageStore = remember { SharedPrefsLastPageStore(ctx) }) { onScreen(Screen.Home) }
             }
-            is Screen.ToolRun -> ToolScreen(screen.tool, screen.uris, { onScreen(Screen.Home) }) { onScreen(Screen.Viewer(it)) }
+            is Screen.ToolRun -> ToolScreen(screen.tool, screen.uris, { onScreen(Screen.Home) }, variant = screen.variant) { onScreen(Screen.Viewer(it)) }
         }
     }
 }

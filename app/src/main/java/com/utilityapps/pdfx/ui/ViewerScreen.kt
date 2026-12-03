@@ -13,6 +13,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -38,6 +40,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -226,6 +229,7 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
         BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
             val viewPx = constraints.maxWidth
             val viewDp = maxWidth
+            val shown by remember { derivedStateOf { list.firstVisibleItemIndex + 1 } }
             Box(
                 Modifier.fillMaxSize()
                     .pointerInput(Unit) { // pinch: consumed before the list sees it; one-finger scroll is untouched
@@ -243,7 +247,7 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
                     .horizontalScroll(rememberScrollState()),
             ) {
                 // shortcut: zoom is about the left edge, not the pinch centre; add focal-point maths if users notice.
-                LazyColumn(Modifier.requiredWidth(viewDp * zoom).fillMaxSize(), list) {
+                LazyColumn(Modifier.requiredWidth(viewDp * zoom).fillMaxSize().background(PdfxTheme.colors.surfaceVariant), list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items((0 until count).toList()) { i ->
                         Page(
                             doc, i, viewPx, zoom, filter,
@@ -260,6 +264,8 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
                     }
                 }
             }
+            Text("$shown / $count", Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 16.dp)
+                .background(Color(0xB3000000), androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp), color = Color.White)
         }
     }
 

@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.utilityapps.pdfx.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.ui.theme.PdfxTheme
@@ -21,10 +24,13 @@ import com.utilityapps.pdfx.ui.theme.PdfxTheme
 /** Every picker, menu, confirm and option form in the app is one of these. Opens sized to content, scrolls if taller than the screen; [tall] is kept for callers but no longer changes anything. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PdfxSheet(onDismiss: () -> Unit, title: String? = null, tall: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun PdfxSheet(onDismiss: () -> Unit, title: String? = null, tall: Boolean = false, closable: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+            if (closable) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_sv_close), stringResource(R.string.cd_close)) }
+            } else if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
             content()
         }
     }
@@ -34,7 +40,7 @@ data class SheetAction(@DrawableRes val icon: Int, val label: String, val danger
 
 /** Icon + label rows; tapping runs the action and closes the sheet. */
 @Composable
-fun ActionSheet(title: String?, actions: List<SheetAction>, onDismiss: () -> Unit) = PdfxSheet(onDismiss, title) {
+fun ActionSheet(title: String?, actions: List<SheetAction>, closable: Boolean = false, onDismiss: () -> Unit) = PdfxSheet(onDismiss, title, closable = closable) {
     actions.forEach { a ->
         val tint = if (a.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip12().clickable { onDismiss(); a.onClick() }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -26,6 +26,7 @@
     <string name="filter_favorites">Favorites</string>
     <string name="cd_favorite">Favorite</string>
     <string name="cd_rename">Rename</string>
+    <string name="cd_close">Close</string>
     <string name="cd_delete">Delete</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="delete">Delete</string>
