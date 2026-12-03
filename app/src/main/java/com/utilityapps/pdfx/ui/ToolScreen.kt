@@ -10,13 +10,13 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.layout.ContentScale
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.utilityapps.pdfx.engine.Ocr
 import com.utilityapps.pdfx.engine.suggestName
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,6 +69,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.stringResource
 import com.utilityapps.pdfx.R
+import com.utilityapps.pdfx.ui.scan.PageEditor
 import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
@@ -107,7 +108,7 @@ private fun friendly(e: Exception): String = when (e) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri) -> Unit) {
+fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, variant: String? = null, onOpen: (Uri) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     // Saveable so captured/picked pages survive process death (cache files persist; MainActivity restores the tool).
@@ -127,8 +128,11 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
     var png by remember { mutableStateOf(false) }
     var toSave by remember { mutableStateOf<File?>(null) }
     var capturing by rememberSaveable { mutableStateOf(tool.pick == Pick.CAMERA) }
+    var editAt by rememberSaveable { mutableStateOf<Int?>(null) }
     var retakeAt by rememberSaveable { mutableStateOf<Int?>(null) }
+    var scanningCode by rememberSaveable { mutableStateOf(tool.pick == Pick.CODE) }
     var searchable by rememberSaveable { mutableStateOf(false) }
+    var capType by rememberSaveable { mutableStateOf(com.utilityapps.pdfx.ui.scan.CaptureType.Document) }
     var idCard by rememberSaveable { mutableStateOf(false) }
     var extracted by remember { mutableStateOf<String?>(null) }
     val strokes = remember { mutableStateListOf<List<androidx.compose.ui.geometry.Offset>>() }
@@ -173,17 +177,6 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         return File(out, suggestName(text, fallback) + ".pdf").also { tmp.renameTo(it) }
     }
 
-    val scan = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
-        val res = GmsDocumentScanningResult.fromActivityResultIntent(r.data)
-        val pdf = res?.pdf?.uri
-        if (r.resultCode == Activity.RESULT_OK && pdf != null) guarded {
-            results = listOf(withContext(Dispatchers.IO) {
-                if (searchable) buildPdf(res.pages.orEmpty().map { ctx.copyToCache(it.imageUri) }, "scan")
-                else ctx.copyToCache(pdf).let { f -> File(ctx.newOutDir(), "scan.pdf").also { f.copyTo(it) } }
-            })
-        }
-    }
-
     fun pick() = when (tool.pick) {
         Pick.PDFS -> pickPdfs.launch(arrayOf("application/pdf"))
         Pick.PDF -> pickPdf.launch(arrayOf("application/pdf"))
@@ -191,19 +184,8 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         Pick.CAMERA -> capturing = true
         Pick.TEXT -> pickText.launch(arrayOf("text/plain"))
         Pick.PDF_OR_IMAGE -> pickPdf.launch(arrayOf("application/pdf", "image/*"))
-        // Google code scanner: no CAMERA permission, UI provided by Play services.
-        Pick.CODE -> GmsBarcodeScanning.getClient(ctx).startScan()
-            .addOnSuccessListener { extracted = it.rawValue ?: it.displayValue.orEmpty() }
-            .addOnFailureListener { error = ctx.getString(R.string.ui_err_code_scanner) }
-        Pick.NONE -> GmsDocumentScanning.getClient(
-            GmsDocumentScannerOptions.Builder()
-                .setGalleryImportAllowed(true)
-                .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_PDF, GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-                .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-                .build()
-        ).getStartScanIntent(ctx as Activity)
-            .addOnSuccessListener { scan.launch(IntentSenderRequest.Builder(it).build()) }
-            .addOnFailureListener { error = ctx.getString(R.string.ui_err_scanner) }
+        Pick.CODE -> scanningCode = true
+        Pick.NONE -> Unit
     }
 
     fun run() = guarded {
@@ -219,9 +201,9 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                     val target = targetKb.trim().takeIf { it.isNotEmpty() }?.let { requireNotNull(it.toLongOrNull()) { ctx.getString(R.string.ui_err_target_kb) } * 1024 }
                     listOf(File(out, "${base}_compressed.pdf").also { compressDeep(src!!, it, level, target) })
                 }
-                Tool.ImagesToPdf, Tool.Camera -> {
+                Tool.ImagesToPdf, Tool.Camera, Tool.Scan -> {
                     require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }
-                    listOf(buildPdf(files.toList(), if (tool == Tool.Camera) "camera" else "images", if (idCard) 2 else 1))
+                    listOf(buildPdf(files.toList(), when (tool) { Tool.Camera -> "camera"; Tool.Scan -> "scan"; else -> "images" }, if (idCard) 2 else 1))
                 }
                 Tool.ExtractText -> Ocr.extractText(src!!).let { t -> extracted = t; listOf(File(out, "$base.txt").also { it.writeText(t) }) }
                 Tool.PdfToImages -> PdfEngine.pdfToImages(src!!, dpi, png, out)
@@ -279,19 +261,37 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 Tool.RotateCropImage -> { require(files.isNotEmpty()) { ctx.getString(R.string.ui_err_add_image) }; files.mapIndexed { i, f -> File(out, "${f.nameWithoutExtension}_$i.jpg").also { ImageTools.transform(f, it, rotate = if (choice < 3) listOf(90, 180, 270)[choice] else 0, flip = if (choice == 3) Flip.HORIZONTAL else if (choice == 4) Flip.VERTICAL else Flip.NONE) } } }
                 Tool.PdfToLongImage -> PdfLongImage.render(src!!, out, base)
                 Tool.FlattenAnnots -> listOf(File(out, "${base}_flat.pdf").also { AnnotEngine.flatten(src!!, it) })
-                Tool.Annotate, Tool.AddImage, Tool.Shapes, Tool.Stamp, Tool.ReplaceText, Tool.FillForm, Tool.Redact, Tool.Scan, Tool.QrScan -> emptyList()
+                Tool.Annotate, Tool.AddImage, Tool.Shapes, Tool.Stamp, Tool.ReplaceText, Tool.FillForm, Tool.Redact, Tool.QrScan -> emptyList()
             }
         }
     }
 
+    if (scanningCode) {
+        CodeScan(startOnBar = variant == "bar", onResult = { extracted = it; scanningCode = false }) { scanningCode = false; if (extracted == null) onBack() }
+        return
+    }
+
+    editAt?.let { at ->
+        if (at in files.indices) {
+            // Right after a capture the editor is a review: back = next page, Retake = discard and reshoot, Done = finish scanning.
+            val review = capturing && retakeAt == null
+            PageEditor(files, at, { editAt = null },
+                onRetake = if (review) ({ i -> files.removeAt(i); editAt = null }) else null,
+                onDone = if (review) ({ editAt = null; capturing = false }) else null)
+            return
+        }
+        editAt = null
+    }
+
     if (capturing) {
         CameraCapture(
-            files.size,
+            files, searchable, { searchable = it },
             onCaptured = { f ->
                 val at = retakeAt
-                if (at != null && at in files.indices) { files[at] = f; retakeAt = null; capturing = false } else files += f
+                if (at != null && at in files.indices) { files[at] = f; retakeAt = null; capturing = false } else { files += f; editAt = files.lastIndex }
             },
-        ) { retakeAt = null; capturing = false }
+            initialType = capType, onType = { capType = it },
+        ) { retakeAt = null; capturing = false; if (tool == Tool.Scan && files.isEmpty()) onBack() }
         return
     }
 
@@ -310,8 +310,8 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
         }
         return
     }
-    val multi = tool == Tool.Merge || tool == Tool.ImagesToPdf || tool == Tool.Camera
-    val images = tool == Tool.ImagesToPdf || tool == Tool.Camera
+    val multi = tool == Tool.Merge || tool == Tool.ImagesToPdf || tool == Tool.Camera || tool == Tool.Scan
+    val images = tool == Tool.ImagesToPdf || tool == Tool.Camera || tool == Tool.Scan
     val primaryPick = tool.pick == Pick.NONE || tool.pick == Pick.CAMERA || tool.pick == Pick.CODE
     val label = stringResource(tool.label)
     val runLabel = if (multi && files.size > 1) stringResource(R.string.tf_run_count, label, files.size) else label
@@ -323,10 +323,10 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
             )
         },
         bottomBar = {
-            if (tool != Tool.Scan && tool != Tool.QrScan) Box(Modifier.padding(16.dp)) { PrimaryButton(runLabel, ::run, enabled = !busy && files.size >= (if (tool == Tool.Merge) 2 else 1)) }
+            if (tool != Tool.QrScan) Box(Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) { PrimaryButton(runLabel, ::run, enabled = !busy && files.size >= (if (tool == Tool.Merge) 2 else 1)) }
         },
     ) { pad ->
-        Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(pad).padding(start = 16.dp, end = 16.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ToolHeader(tool)
             extracted?.let { t ->
                 SelectionContainer(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { Text(t.ifBlank { stringResource(R.string.ui_no_text) }) }
@@ -339,7 +339,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 }
             }
             if (tool.pick == Pick.NONE || files.isEmpty()) {
-                if (primaryPick) PrimaryButton(stringResource(when (tool) { Tool.Scan -> R.string.ui_start_scanner; Tool.Camera -> R.string.ui_open_camera; Tool.QrScan -> R.string.ui_scan_code; else -> R.string.ui_choose_files }), ::pick, enabled = !busy)
+                if (primaryPick) PrimaryButton(stringResource(when (tool) { Tool.Scan, Tool.Camera -> R.string.ui_open_camera; Tool.QrScan -> R.string.ui_scan_code; else -> R.string.ui_choose_files }), ::pick, enabled = !busy)
                 else AddFilesButton(stringResource(R.string.ui_choose_files), ::pick, enabled = !busy)
             }
             if (tool == Tool.Organize) {
@@ -352,6 +352,7 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                             onUp = { if (i > 0) files.add(i - 1, files.removeAt(i)) },
                             onDown = { if (i < files.lastIndex) files.add(i + 1, files.removeAt(i)) },
                             onRemove = { files.removeAt(i) },
+                            onOpen = if (images && tool != Tool.ImagesToPdf) ({ editAt = i }) else null,
                         ) { if (tool == Tool.Camera) TextButton({ retakeAt = i; capturing = true }, contentPadding = PaddingValues(4.dp)) { Text(stringResource(R.string.ui_retake)) } }
                     }
                     if (files.isNotEmpty() && multi) AddFilesButton(stringResource(R.string.tf_add_files), ::pick)
@@ -380,10 +381,10 @@ fun ToolScreen(tool: Tool, initial: List<Uri>, onBack: () -> Unit, onOpen: (Uri)
                 listOf(stringResource(R.string.ui_pos_bottom_right), stringResource(R.string.ui_pos_bottom_left), stringResource(R.string.ui_pos_centre)).forEachIndexed { i, l -> FilterChip(signPos == i, { signPos = i }, { Text(l) }) }
             }
         }
-        if (images || tool == Tool.Scan) {
+        if (images) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(searchable, { searchable = !searchable }, { Text(stringResource(R.string.ui_searchable)) })
-                if (images) FilterChip(idCard, { idCard = !idCard }, { Text(stringResource(R.string.ui_id_card)) })
+                FilterChip(idCard, { idCard = !idCard }, { Text(stringResource(R.string.ui_id_card)) })
             }
         }
         Spacer(Modifier.height(8.dp))

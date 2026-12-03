@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ed_crop">Crop</string>
+    <string name="ed_add_page">Add page</string>
+    <string name="ed_rotate">Rotate</string>
+    <string name="ed_filter">Filters</string>
+    <string name="ed_undo">Undo</string>
+    <string name="ed_apply">Apply</string>
+    <string name="ed_cancel">Cancel</string>
+    <string name="ed_gray">Grey</string>
+    <string name="ed_bw">Black &amp; white</string>
+    <string name="ed_enhance">Enhance</string>
+    <string name="ed_crop_hint">Drag the corner dots to select the page</string>
+    <string name="ed_failed">Could not edit this page</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cs_hint">Point the camera at a code</string>
+    <string name="cs_all">All</string>
+    <string name="cs_qr">QR code</string>
+    <string name="cs_bar">Bar code</string>
+    <string name="cs_dm">Data Matrix</string>
+    <string name="cs_pdf417">PDF417</string>
+    <string name="cs_aztec">Aztec</string>
+    <string name="scan_auto">Auto</string>
+    <string name="scan_status_find">Point the camera at a page. It is detected automatically</string>
+    <string name="scan_status_hold">Page found. Hold your phone steady</string>
+    <string name="scan_status_shoot">Capturing…</string>
+</resources>

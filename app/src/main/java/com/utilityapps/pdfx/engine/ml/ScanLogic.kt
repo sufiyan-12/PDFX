@@ -70,3 +70,19 @@ fun replaceScanPage(scan: File, index: Int, replacement: File, output: File) {
         PdfEngine.merge(parts, output)
     } finally { tmp.deleteRecursively() }
 }
+
+/** Scan-style clean-up of a fresh photo, in place: flatten the detected page, then remove shadows. Any failure leaves the photo as shot. */
+fun autoClean(file: File) {
+    val src = PdfEngine.loadImage(file)
+    try {
+        // Pull the corners 1.5% inward so the page's own edge shadow stays out of the crop.
+        val flat = DocDetect.detect(src)?.let { q ->
+            val cx = q.map { it.x }.average().toFloat(); val cy = q.map { it.y }.average().toFloat()
+            runCatching { DocDetect.warp(src, q.map { android.graphics.PointF(cx + (it.x - cx) * 0.985f, cy + (it.y - cy) * 0.985f) }) }.getOrNull()
+        } ?: src
+        val out = DocDetect.filter(flat, DocDetect.Fx.Enhance)
+        if (flat !== src) flat.recycle()
+        file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        out.recycle()
+    } finally { src.recycle() }
+}
