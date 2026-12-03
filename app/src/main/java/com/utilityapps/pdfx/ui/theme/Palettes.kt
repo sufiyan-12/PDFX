@@ -17,7 +17,7 @@ data class PdfxColors(
 
 private fun c(v: Long) = Color(v)
 
-private val NavyLight = PdfxColors(false, c(0xFF1F5FE0), Color.White, c(0xFF142049), c(0xFF1F4FB5), c(0xFFF4F6FB), Color.White, c(0xFFE4EAF7), c(0xFF0F1730), c(0xFF55607A), c(0xFFD5DCEC))
+private val NavyLight = PdfxColors(false, c(0xFF1B2A63), Color.White, c(0xFF142049), c(0xFF2A3A80), c(0xFFF8F9FC), Color.White, c(0xFFEEF0F6), c(0xFF141A2E), c(0xFF5E6478), c(0xFFE1E4EE))
 private val NavyDark = PdfxColors(true, c(0xFF4FA3FF), c(0xFF002B52), c(0xFF0A1430), c(0xFF1B3F8F), c(0xFF0A1020), c(0xFF111A30), c(0xFF1B2744), c(0xFFE6ECF8), c(0xFF9AA8C4), c(0xFF26345A))
 private val Black = NavyDark.copy(heroStart = c(0xFF050B1A), heroEnd = c(0xFF10285C), background = Color.Black, surface = c(0xFF0A0A0A), surfaceVariant = c(0xFF171717), outline = c(0xFF262626))
 private val Purple = PdfxColors(false, c(0xFF6C4DE0), Color.White, c(0xFF4B2FB8), c(0xFF8B6CF0), c(0xFFF7F4FF), Color.White, c(0xFFEBE5FB), c(0xFF1D1633), c(0xFF5D5675), c(0xFFDDD5F3))

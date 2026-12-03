@@ -66,12 +66,12 @@ fun MainShell(
     var loaded by remember { mutableStateOf(setOf(tab)) }
     LaunchedEffect(tab) { loaded += tab }
     LaunchedEffect(Unit) { for (i in listOf(3, 1, 4)) { delay(500); loaded += i } }
-    // Light page behind the status bar on Home: dark icons there, default on the other tabs.
+    // Every tab now sits on the plain page background, so a light page needs dark status icons.
     val view = LocalView.current
     val lightBar = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    DisposableEffect(tab, lightBar) {
+    DisposableEffect(lightBar) {
         val c = WindowCompat.getInsetsController((view.context as android.app.Activity).window, view)
-        c.isAppearanceLightStatusBars = tab == 0 && lightBar
+        c.isAppearanceLightStatusBars = lightBar
         onDispose { c.isAppearanceLightStatusBars = false }
     }
     var navVisible by remember { mutableStateOf(true) }
