@@ -10,4 +10,6 @@
     <string name="cv_longest_side">Longest side</string>
     <string name="cv_percent">Or shrink to</string>
     <string name="cv_format">Save as</string>
+    <string name="cv_err_legacy">Old .doc, .xls and .ppt files are not supported. Re-save the file as .docx, .xlsx or .pptx and try again.</string>
+    <string name="cv_err_office">This file could not be read. Pick a valid .docx, .xlsx or .pptx file.</string>
 </resources>

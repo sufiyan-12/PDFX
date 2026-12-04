@@ -36,6 +36,12 @@
     <string name="tool_sanitize">Sanitize</string>
     <string name="tool_permissions">Permissions</string>
     <string name="tool_texttopdf">Text to PDF</string>
+    <string name="tool_wordtopdf">Word to PDF</string>
+    <string name="tool_exceltopdf">Excel to PDF</string>
+    <string name="tool_ppttopdf">PowerPoint to PDF</string>
+    <string name="tool_pdftoword">PDF to Word</string>
+    <string name="tool_pdftoexcel">PDF to Excel</string>
+    <string name="tool_pdftoppt">PDF to PowerPoint</string>
     <string name="tool_compressimage">Compress image</string>
     <string name="tool_resizeimage">Resize image</string>
     <string name="tool_rotatecropimage">Flip image</string>

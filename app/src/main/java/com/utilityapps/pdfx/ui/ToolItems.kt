@@ -8,6 +8,8 @@ import com.utilityapps.pdfx.ui.home.ToolItem
 private val NEW_CATEGORIES = mapOf(
     "SplitModes" to ToolCategory.ORGANIZE, "InsertPages" to ToolCategory.ORGANIZE, "DuplicatePage" to ToolCategory.ORGANIZE, "NUp" to ToolCategory.ORGANIZE,
     "Sanitize" to ToolCategory.SECURITY, "Permissions" to ToolCategory.SECURITY, "Redact" to ToolCategory.SECURITY,
+    "WordToPdf" to ToolCategory.CONVERT_TO, "ExcelToPdf" to ToolCategory.CONVERT_TO, "PptToPdf" to ToolCategory.CONVERT_TO,
+    "PdfToWord" to ToolCategory.CONVERT_FROM, "PdfToExcel" to ToolCategory.CONVERT_FROM, "PdfToPpt" to ToolCategory.CONVERT_FROM,
     "TextToPdf" to ToolCategory.CONVERT_TO, "PdfToLongImage" to ToolCategory.CONVERT_FROM,
     "CompressImage" to ToolCategory.IMAGE, "ResizeImage" to ToolCategory.IMAGE, "RotateCropImage" to ToolCategory.IMAGE,
     "Annotate" to ToolCategory.EDIT, "AddImage" to ToolCategory.EDIT, "Shapes" to ToolCategory.EDIT, "Stamp" to ToolCategory.EDIT,
@@ -63,9 +65,15 @@ private val TOOL_ICONS: Map<String, Int> = mapOf(
     "FillForm" to R.drawable.ic_form,
     "FlattenAnnots" to R.drawable.ic_layers,
     "Redact" to R.drawable.ic_redact,
+    "WordToPdf" to R.drawable.ic_file_word, "PdfToWord" to R.drawable.ic_file_word,
+    "ExcelToPdf" to R.drawable.ic_file_sheet, "PdfToExcel" to R.drawable.ic_file_sheet,
+    "PptToPdf" to R.drawable.ic_file_slides, "PdfToPpt" to R.drawable.ic_file_slides,
 )
 
 fun defaultToolItem(name: String, label: String): ToolItem {
     val cat = DEFAULT_TOOL_CATEGORIES[name] ?: NEW_CATEGORIES[name] ?: ToolCategory.EDIT
     return ToolItem(name, label, cat, TOOL_ICONS[name] ?: R.drawable.ic_document)
 }
+
+/** PRO GATE HOOK: the on-device Office converters. The Pro agent gates exactly these tool names (check at tool open / in ToolScreen.run). */
+val OFFICE_CONVERT_TOOLS = setOf("WordToPdf", "ExcelToPdf", "PptToPdf", "PdfToWord", "PdfToExcel", "PdfToPpt")
