@@ -16,11 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.ui.components.IconTile
+import com.utilityapps.pdfx.ui.pro.CrownBadge
+import com.utilityapps.pdfx.ui.pro.LocalPro
+import com.utilityapps.pdfx.ui.pro.ProConfig
 
 /** Tools tab: every tool in collapsible category cards, with search. */
 @Composable
@@ -46,6 +50,7 @@ internal fun ToolRow(t: ToolItem, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         IconTile(t.icon, MaterialTheme.colorScheme.primary, 40.dp)
         Text(t.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (t.id in ProConfig.PRO_TOOLS && !LocalPro.current) CrownBadge(20.dp)
     }
 }
 
@@ -63,7 +68,7 @@ internal fun ToolSections(tools: List<ToolItem>, query: String, onTool: (String)
                     IconTile(items.first().icon, MaterialTheme.colorScheme.primary, 44.dp)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(cat.titleRes()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.home2_tools_count, items.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(pluralStringResource(R.plurals.home2_tools_count, items.size, items.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(painterResource(R.drawable.ic_home2_chevron), stringResource(if (expanded) R.string.home2_collapse else R.string.home2_expand), Modifier.rotate(if (expanded) 180f else 0f))
                 }

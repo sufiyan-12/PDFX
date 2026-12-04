@@ -52,6 +52,10 @@ import com.utilityapps.pdfx.ui.library.FileSheets
 import com.utilityapps.pdfx.ui.components.PdfxSheet
 import com.utilityapps.pdfx.ui.library.uri
 import com.utilityapps.pdfx.ui.theme.PdfxTheme
+import com.utilityapps.pdfx.ui.pro.CrownBadge
+import com.utilityapps.pdfx.ui.pro.LocalPro
+import com.utilityapps.pdfx.ui.pro.ProStore
+import com.utilityapps.pdfx.ui.pro.ProUpsellCard
 
 internal fun ToolCategory.titleRes() = when (this) {
     ToolCategory.SCAN -> R.string.cat_scan; ToolCategory.ORGANIZE -> R.string.cat_organize; ToolCategory.OPTIMIZE -> R.string.cat_optimize
@@ -69,7 +73,7 @@ fun HomeScreen(
     onTool: (String) -> Unit,
     onOpenFile: (Uri) -> Unit,
     modifier: Modifier = Modifier,
-    onPro: () -> Unit = {},
+    onPro: () -> Unit = ProStore::showDialog,
     repo: LibraryRepo,
     onChanged: () -> Unit = {},
 ) {
@@ -98,7 +102,7 @@ fun HomeScreen(
                 leading = if (searching) ({ IconButton({ query = ""; focus.clearFocus() }) { Icon(painterResource(R.drawable.ic_tf_arrow_back), stringResource(R.string.ui_back)) } }) else null,
                 trailing = if (searching) ({ IconButton({ query = "" }) { Icon(painterResource(R.drawable.ic_sv_close), stringResource(R.string.cd_close)) } }) else null)
             AnimatedVisibility(!searching, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
-                IconButton(onPro) { Icon(painterResource(R.drawable.ic_fs_crown), stringResource(R.string.home2_pro), tint = Color(0xFFF2A900)) }
+                IconButton(onPro) { if (LocalPro.current) CrownBadge(28.dp) else Icon(painterResource(R.drawable.ic_fs_crown), stringResource(R.string.home2_pro), tint = Color(0xFFD4AF37)) }
             }
         }
         }
@@ -107,6 +111,7 @@ fun HomeScreen(
                 if (shown.isEmpty()) Text(stringResource(R.string.home_no_tools), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 shown.forEach { ToolRow(it) { onTool(it.id) } }
             } else {
+                ProUpsellCard()
                 if (recents.isNotEmpty()) {
                     Column(Modifier.cardEntrance(0).padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.home_recent), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

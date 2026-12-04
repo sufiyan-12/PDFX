@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -16,6 +17,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.ui.settings.ThemeMode
+import com.utilityapps.pdfx.ui.pro.Gold
+import com.utilityapps.pdfx.ui.pro.LocalPro
+import com.utilityapps.pdfx.ui.pro.ProStore
 
 private val LocalPdfxColors = staticCompositionLocalOf { ThemeMode.LIGHT.colors(false) }
 
@@ -42,7 +46,10 @@ fun PDFXTheme(mode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = false,
         surfaceContainer = p.surface, surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surfaceVariant, surfaceContainerLow = p.background,
         outline = p.outline, outlineVariant = p.outline, error = p.danger,
     )
-    CompositionLocalProvider(LocalPdfxColors provides p) {
-        MaterialTheme(scheme, shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), typography = Typography, content = content)
+    // Pro: selected chips/bubbles (secondaryContainer) turn gold-tinted app-wide.
+    val pro = ProStore.isPro
+    val tinted = if (pro) scheme.copy(secondaryContainer = Gold.Mid.copy(alpha = if (p.isDark) .30f else .28f).compositeOver(p.surface), onSecondaryContainer = p.text) else scheme
+    CompositionLocalProvider(LocalPdfxColors provides p, LocalPro provides pro) {
+        MaterialTheme(tinted, shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), typography = Typography, content = content)
     }
 }

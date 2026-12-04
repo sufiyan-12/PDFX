@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1071533646283",
+    "project_id": "modified-silo-516617-f3",
+    "storage_bucket": "modified-silo-516617-f3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1071533646283:android:cff54c778283f84735964e",
+        "android_client_info": {
+          "package_name": "com.utilityapps.pdfx"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1071533646283-4v0buect14lbv1vvt88bqmmro6kdbh07.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLCF7-hlPvEultp08hEwxOw27ekCnVilc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1071533646283-4v0buect14lbv1vvt88bqmmro6kdbh07.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
