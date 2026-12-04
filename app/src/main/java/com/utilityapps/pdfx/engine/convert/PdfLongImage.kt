@@ -34,7 +34,7 @@ object PdfLongImage {
                         for (i in group) {
                             val pg = Bitmap.createBitmap(width, heights[i], Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
                             try {
-                                r.openPage(i).use { it.render(pg, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) }
+                                r.openPage(i).use { com.utilityapps.pdfx.engine.render.renderPage(it, pg) }
                                 c.drawBitmap(pg, 0f, y.toFloat(), null)
                             } finally { pg.recycle() }
                             y += heights[i]

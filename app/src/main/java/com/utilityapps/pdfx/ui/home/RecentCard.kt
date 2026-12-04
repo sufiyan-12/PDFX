@@ -47,7 +47,7 @@ private val thumbs = LruCache<String, Bitmap>(32)
 fun firstPage(path: String, width: Int = 360): Bitmap? = runCatching {
     ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
         PdfRenderer(pfd).use { r -> r.openPage(0).use { p ->
-            Bitmap.createBitmap(width, width * p.height / p.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE); p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) }
+            Bitmap.createBitmap(width, width * p.height / p.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE); com.utilityapps.pdfx.engine.render.renderPage(p, it) }
         } }
     }
 }.getOrNull() // encrypted or damaged PDFs fall back to the placeholder icon
@@ -66,8 +66,7 @@ fun RecentCard(f: LibFile, onLongClick: () -> Unit, modifier: Modifier = Modifie
             bmp?.let { Image(it.asImageBitmap(), f.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                 ?: Icon(painterResource(R.drawable.ic_document), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary) // unrenderable (encrypted/damaged) or still loading
         }
-        // minLines keeps every card the same height.
-        Text(f.name, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (f.size > 0) Text(Formatter.formatShortFileSize(LocalContext.current, f.size), Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(f.name, Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (f.size > 0) Text(Formatter.formatShortFileSize(LocalContext.current, f.size), Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

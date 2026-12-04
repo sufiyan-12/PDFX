@@ -73,7 +73,18 @@ object EditEngine {
     /** Covers [rect] with a white box and writes [newText] over it. The old text stays in the file underneath (use Redact to remove it). */
     fun replaceText(input: File, output: File, page: Int, rect: NRect, newText: String, argb: Int = 0xFF000000.toInt()) {
         require(newText.isNotBlank()) { "Type the new text." }
+        // Read the words under the box before edit() opens the page's content stream (reading it while open fails).
+        val hit = loadDoc(input).use { d -> if (page in 1..d.numberOfPages) glyphsIn(d, page, rect, PageGeo.of(d.getPage(page - 1))) else emptyList() }
         edit(input, output, listOf(page)) { g, _ ->
+            if (hit.isNotEmpty()) {
+                // Match the words under the box: cover exactly their glyphs and write at their baseline and size, so the edit blends in.
+                val em = hit.maxOf { maxOf(it.fontSizeInPt, it.heightDir) }
+                val base = g.dh - hit.maxOf { it.yDirAdj }
+                val l = hit.minOf { it.xDirAdj }; val r = hit.maxOf { it.xDirAdj + it.widthDirAdj }
+                fillColor(0xFFFFFFFF.toInt()); addRect(l - em * 0.05f, base - em * 0.3f, r - l + em * 0.1f, em * 1.3f); fill()
+                fillText(newText, l, base, em, argb)
+                return@edit
+            }
             val (l, b) = g.disp(rect.left, rect.bottom)
             val (r, t) = g.disp(rect.right, rect.top)
             fillColor(0xFFFFFFFF.toInt()); addRect(l, b, r - l, t - b); fill()
@@ -81,6 +92,26 @@ object EditEngine {
             val size = min(h * 0.8f, (r - l) / measureText(newText, 1f).coerceAtLeast(0.01f)).coerceAtLeast(4f)
             fillText(newText, l + 1f, b + (h - size * 0.7f) / 2, size, argb)
         }
+    }
+
+    /** Glyphs on [page] whose centre lies inside [rect] (no text layer, e.g. a scan: empty). */
+    private fun glyphsIn(doc: com.tom_roush.pdfbox.pdmodel.PDDocument, page: Int, rect: NRect, g: PageGeo): List<com.tom_roush.pdfbox.text.TextPosition> {
+        val out = mutableListOf<com.tom_roush.pdfbox.text.TextPosition>()
+        object : com.tom_roush.pdfbox.text.PDFTextStripper() {
+            override fun writeString(text: String, ps: MutableList<com.tom_roush.pdfbox.text.TextPosition>) {
+                val inBox = ps.map { p ->
+                    val cx = (p.xDirAdj + p.widthDirAdj / 2) / g.dw; val cy = (p.yDirAdj - p.heightDir / 2) / g.dh
+                    p.unicode.isNotBlank() && cx in rect.left..rect.right && cy in rect.top..rect.bottom
+                }.toMutableList()
+                // A finger box rarely starts on a word boundary: grow each hit to its whole word.
+                for (i in ps.indices) if (inBox[i]) {
+                    var j = i - 1; while (j >= 0 && ps[j].unicode.isNotBlank() && !inBox[j]) { inBox[j] = true; j-- }
+                    j = i + 1; while (j < ps.size && ps[j].unicode.isNotBlank() && !inBox[j]) { inBox[j] = true; j++ }
+                }
+                ps.filterIndexedTo(out) { i, _ -> inBox[i] }
+            }
+        }.apply { startPage = page; endPage = page }.getText(doc)
+        return out
     }
 
     private fun PDPageContentStream.ellipse(x: Float, y: Float, w: Float, h: Float) {

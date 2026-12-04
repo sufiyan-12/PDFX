@@ -14,6 +14,16 @@ import java.io.Closeable
 import java.io.File
 
 /** Renders pages with a byte-bounded bitmap cache. Throws SecurityException for password-protected files. */
+/**
+ * Draws [p] into [bmp] for the screen. Android 15+ can also draw highlight and note annotations when asked; older PdfRenderer never draws
+ * annotations, which is why Annotate flattens by default.
+ */
+fun renderPage(p: PdfRenderer.Page, bmp: Bitmap) {
+    if (android.os.Build.VERSION.SDK_INT >= 35) p.render(bmp, null, null, android.graphics.pdf.RenderParams.Builder(android.graphics.pdf.RenderParams.RENDER_MODE_FOR_DISPLAY)
+        .setRenderFlags(android.graphics.pdf.RenderParams.FLAG_RENDER_HIGHLIGHT_ANNOTATIONS or android.graphics.pdf.RenderParams.FLAG_RENDER_TEXT_ANNOTATIONS).build())
+    else p.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+}
+
 class PageRenderer(file: File) : Closeable {
     private val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     private val renderer = try { PdfRenderer(pfd) } catch (e: Exception) { pfd.close(); throw e }
@@ -42,7 +52,7 @@ class PageRenderer(file: File) : Closeable {
             val bmp = renderer.openPage(i).use { p ->
                 Bitmap.createBitmap(width, maxOf(1, (width * p.height.toLong() / p.width).toInt()), Bitmap.Config.ARGB_8888).apply {
                     eraseColor(Color.WHITE)
-                    p.render(this, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    com.utilityapps.pdfx.engine.render.renderPage(p, this)
                 }
             }
             // PdfRenderer wants ARGB_8888 targets, so 565 is a copy.

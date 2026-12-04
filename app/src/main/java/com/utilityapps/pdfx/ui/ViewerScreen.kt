@@ -135,7 +135,7 @@ fun ViewerScreen(uri: Uri, onPickTool: ((Uri) -> Unit)? = null, lastPageStore: L
         return
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(title, maxLines = 1) }, navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_back), onBack) })
+        TopAppBar(title = { Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_back), onBack) })
     }) { pad ->
         Box(Modifier.padding(pad).padding(16.dp)) { Text(stringResource(if (failed) R.string.viewer_error_open else R.string.viewer_loading)) }
     }
@@ -173,6 +173,7 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf(emptyList<Hit>()) }
     var searched by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var cur by remember { mutableStateOf(0) }
     var sel by remember { mutableStateOf<Sel?>(null) }
 
@@ -184,8 +185,10 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
     }
     fun runSearch() = scope.launch {
         val q = query.trim()
+        if (q.isEmpty()) return@launch
+        busy = true
         val found = withContext(Dispatchers.IO) { (0 until count).flatMap { p -> findAll(doc.text(p).text, q).map { Hit(p, it) } } }
-        hits = found; searched = true
+        hits = found; searched = true; busy = false
         cur = firstHitFrom(found.map { it.page }, list.firstVisibleItemIndex)
         found.getOrNull(cur)?.let { list.scrollToItem(it.page) }
     }
@@ -201,11 +204,11 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
         topBar = {
             if (searching) SearchBar(
                 query, { query = it; searched = false }, { runSearch() },
-                if (!searched) "" else if (hits.isEmpty()) stringResource(R.string.viewer_no_hits) else stringResource(R.string.viewer_hits, cur + 1, hits.size),
+                if (busy) stringResource(R.string.viewer_searching) else if (!searched) "" else if (hits.isEmpty()) stringResource(R.string.viewer_no_hits) else stringResource(R.string.viewer_hits, cur + 1, hits.size),
                 { step(-1) }, { step(1) }, { searching = false; hits = emptyList(); searched = false },
             ) else TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
-                title = { Text(title, maxLines = 1) },
+                title = { Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_back), onBack) },
                 actions = {
                     Glyph(R.drawable.ic_search, stringResource(R.string.viewer_search)) { searching = true }
@@ -265,7 +268,7 @@ private fun Reader(doc: ViewerDoc, uri: Uri, title: String, original: File, onBa
                 }
             }
             Text("$shown / $count", Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 16.dp)
-                .background(Color(0xB3000000), androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp), color = Color.White)
+                .background(Color(0xCC555555), androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp), color = Color.White)
         }
     }
 

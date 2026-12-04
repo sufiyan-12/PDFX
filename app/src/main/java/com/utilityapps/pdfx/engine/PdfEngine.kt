@@ -65,7 +65,7 @@ object PdfEngine {
     fun split(input: File, ranges: List<IntRange>, outDir: File): List<File> =
         load(input).use { src ->
             ranges.map { r ->
-                val out = File(outDir, "${input.nameWithoutExtension}_${r.first}-${r.last}.pdf")
+                val out = File(outDir, "${input.nameWithoutExtension}_${if (r.first == r.last) "${r.first}" else "${r.first}-${r.last}"}.pdf")
                 PDDocument().use { dest ->
                     r.forEach { dest.importPage(src.getPage(it - 1)) }
                     dest.save(out)

@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.annotate
 
+import com.utilityapps.pdfx.ui.components.GradientButton
 import android.graphics.RectF
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +97,7 @@ fun RedactScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit, redact
         }
         Text(stringResource(R.string.red_warning), style = MaterialTheme.typography.bodySmall)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
+        GradientButton(
             onClick = {
                 scope.runEdit({ busy = it }, { error = it }) {
                     val out = File(ctx.newOutDir(), input.nameWithoutExtension + "_redacted.pdf")

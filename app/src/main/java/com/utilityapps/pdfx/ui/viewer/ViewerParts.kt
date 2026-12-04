@@ -64,6 +64,7 @@ fun Glyph(@androidx.annotation.DrawableRes icon: Int, desc: String, onClick: () 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchBar(query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, status: String, onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
         navigationIcon = { Glyph(R.drawable.ic_sv_back, stringResource(R.string.viewer_close), onClose) },
@@ -71,7 +72,7 @@ fun SearchBar(query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, st
             OutlinedTextField(
                 query, onQuery, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(24.dp),
                 placeholder = { Text(stringResource(R.string.viewer_search_hint)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onSearch() }),
             )
         },
         actions = {

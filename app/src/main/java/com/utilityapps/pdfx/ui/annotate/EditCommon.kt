@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,8 +61,9 @@ import java.io.File
 @Composable
 fun rememberPdfPages(file: File): PdfPages? {
     val pdf by produceState<PdfPages?>(null, file) { value = withContext(Dispatchers.IO) { runCatching { PdfPages(file) }.getOrNull() } }
-    DisposableEffect(pdf) { onDispose { pdf?.close() } }
-    return pdf
+    val p = pdf // capture: onDispose must close this instance, not whatever the delegate holds by then (that closed the freshly loaded doc)
+    DisposableEffect(p) { onDispose { p?.close() } }
+    return p
 }
 
 /** Plain-language message for a failed edit. */
@@ -118,7 +120,7 @@ fun ColorRow(selected: Int, onPick: (Int) -> Unit) {
  * [onTap] / drag callbacks are optional; [overlay] draws in pixels of the page (size = canvas size).
  */
 @Composable
-fun PageCanvas(
+fun androidx.compose.foundation.layout.ColumnScope.PageCanvas(
     pdf: PdfPages,
     index: Int,
     modifier: Modifier = Modifier,
@@ -130,8 +132,9 @@ fun PageCanvas(
 ) {
     val bmp by produceState<Bitmap?>(null, pdf, index) { value = withContext(Dispatchers.IO) { pdf.render(index, 1080) } }
     val b = bmp ?: return
+    // Takes the height left in the editor column and fits the page in it, so the controls below always stay on screen.
     Box(
-        modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height)
+        modifier.weight(1f, fill = false).align(androidx.compose.ui.Alignment.CenterHorizontally).aspectRatio(b.width.toFloat() / b.height)
             .pointerInput(index, onTap != null) { if (onTap != null) detectTapGestures { onTap(Offset(it.x / size.width, it.y / size.height)) } }
             .pointerInput(index, onDrag != null) {
                 if (onDrag != null) detectDragGestures(
@@ -141,7 +144,7 @@ fun PageCanvas(
                 ) { change, _ -> change.consume(); onDrag(Offset(change.position.x / size.width, change.position.y / size.height)) }
             },
     ) {
-        Image(b.asImageBitmap(), stringResource(R.string.edit_page_preview), Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+        Image(b.asImageBitmap(), stringResource(R.string.edit_page_preview), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         androidx.compose.foundation.Canvas(Modifier.matchParentSize()) { overlay() }
     }
 }

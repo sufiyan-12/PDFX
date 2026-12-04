@@ -4,13 +4,15 @@
     <string name="home2_subtitle">Powerful PDF tools for everyday use</string>
     <string name="home2_more">More</string>
     <string name="home2_more_title">All tools</string>
-    <string name="home2_tools_count">%1$d tools</string>
+    <plurals name="home2_tools_count">
+        <item quantity="one">%1$d tool</item>
+        <item quantity="other">%1$d tools</item>
+    </plurals>
     <string name="home2_expand">Expand</string>
     <string name="home2_collapse">Collapse</string>
     <string name="home2_menu">Menu</string>
     <string name="home2_pro">Go Pro</string>
     <string name="home2_top_picks">Top Picks</string>
-    <string name="home2_tool_count">%1$d tools</string>
     <string name="home2_compress_optimize">Compress &amp; Optimize</string>
     <string name="home2_scan_qr">Scan QR</string>
     <string name="home2_scan_barcode">Scan Barcode</string>

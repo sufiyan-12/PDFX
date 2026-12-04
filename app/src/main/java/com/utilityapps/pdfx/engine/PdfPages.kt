@@ -24,7 +24,7 @@ class PdfPages(file: File) : Closeable {
             return renderer.openPage(index).use { p ->
                 Bitmap.createBitmap(width, width * p.height / p.width, Bitmap.Config.ARGB_8888).apply {
                     eraseColor(Color.WHITE)
-                    p.render(this, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    com.utilityapps.pdfx.engine.render.renderPage(p, this)
                 }
             }.also { cache.put("$index@$width", it) }
         }

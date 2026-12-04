@@ -13,17 +13,19 @@ object FormEngine {
     enum class Type { Text, Checkbox, Radio, Dropdown, List }
 
     /** [value] is the current value ("true"/"false" for checkboxes); [options] is empty except for Radio/Dropdown/List. */
-    data class Field(val name: String, val type: Type, val value: String, val options: List<String>)
+    /** [name] is the field's internal id (used to save); [label] is what the user sees. */
+    data class Field(val name: String, val type: Type, val value: String, val options: List<String>, val label: String = humanize(name))
 
     fun fields(input: File): List<Field> = loadDoc(input).use { doc ->
         val form = doc.documentCatalog.acroForm ?: return emptyList()
         form.fieldTree.mapNotNull { f ->
+            val label = f.alternateFieldName?.takeIf { it.isNotBlank() } ?: humanize(f.partialName ?: f.fullyQualifiedName)
             when (f) {
-                is PDCheckBox -> Field(f.fullyQualifiedName, Type.Checkbox, f.isChecked.toString(), emptyList())
-                is PDRadioButton -> Field(f.fullyQualifiedName, Type.Radio, f.value ?: "", f.onValues.toList())
-                is PDComboBox -> Field(f.fullyQualifiedName, Type.Dropdown, f.value.firstOrNull() ?: "", f.options)
-                is PDListBox -> Field(f.fullyQualifiedName, Type.List, f.value.firstOrNull() ?: "", f.options)
-                is PDTextField -> Field(f.fullyQualifiedName, Type.Text, f.value ?: "", emptyList())
+                is PDCheckBox -> Field(f.fullyQualifiedName, Type.Checkbox, f.isChecked.toString(), emptyList(), label)
+                is PDRadioButton -> Field(f.fullyQualifiedName, Type.Radio, f.value ?: "", f.onValues.toList(), label)
+                is PDComboBox -> Field(f.fullyQualifiedName, Type.Dropdown, f.value.firstOrNull() ?: "", f.options, label)
+                is PDListBox -> Field(f.fullyQualifiedName, Type.List, f.value.firstOrNull() ?: "", f.options, label)
+                is PDTextField -> Field(f.fullyQualifiedName, Type.Text, f.value ?: "", emptyList(), label)
                 else -> null // buttons and signature fields are not fillable here
             }
         }
@@ -59,4 +61,8 @@ object FormEngine {
             doc.save(output)
         }
     }
+
+    /** "full_name" / "fullName" / "Address.Line1" -> "Full name" / "Full name" / "Line1". */
+    internal fun humanize(id: String): String =
+        id.substringAfterLast('.').replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_-]+"), " ").trim().lowercase().replaceFirstChar { it.uppercase() }.ifEmpty { id }
 }

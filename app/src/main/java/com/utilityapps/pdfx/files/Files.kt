@@ -24,9 +24,16 @@ fun Context.displayName(uri: Uri): String =
         if (it.moveToFirst()) it.getString(0) else null
     } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
 
+/** The photo picker hides real names behind a media id ("130290.jpg"); give those a dated name so outputs read well. */
+internal fun readableName(name: String, now: java.time.LocalDateTime = java.time.LocalDateTime.now()): String {
+    val stem = name.substringBeforeLast('.'); val ext = name.substringAfterLast('.', "")
+    if (stem.isEmpty() || !stem.all { it.isDigit() }) return name
+    return "IMG_" + now.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + "_$stem" + if (ext.isEmpty()) "" else ".$ext"
+}
+
 /** Inputs are always processed from a private copy, never from the original URI. */
 fun Context.copyToCache(uri: Uri): File {
-    val dest = File(fresh("in"), displayName(uri).replace('/', '_'))
+    val dest = File(fresh("in"), readableName(displayName(uri).replace('/', '_')))
     val input = checkNotNull(contentResolver.openInputStream(uri)) { "Can't open file" }
     input.use { i -> dest.outputStream().use { i.copyTo(it) } }
     return dest

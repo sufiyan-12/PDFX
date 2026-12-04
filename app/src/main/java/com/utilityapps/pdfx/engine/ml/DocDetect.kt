@@ -19,7 +19,8 @@ import kotlin.math.max
 /**
  * Finds the page in a camera frame and flattens it. Classic OpenCV: blur -> Canny -> largest convex 4-corner contour.
  * Corners are TL, TR, BR, BL as 0..1 fractions of the upright frame.
- * shortcut: fails on busy backgrounds / low-contrast pages (caller falls back to the uncropped photo); swap [detect] for a trained model if that bites.
+ * Candidates from a brightness split and from edges are pooled, filtered to page-like quads, and scored by size and closeness to the centre.
+ * shortcut: still fails on busy backgrounds / low-contrast pages (caller falls back to the uncropped photo); swap [detect] for a trained model if that bites.
  */
 object DocDetect {
     /** False if the native library could not load; every call then degrades to "no page found". */
@@ -27,6 +28,8 @@ object DocDetect {
 
     private const val WORK_SIDE = 400.0
     private const val MIN_AREA = 0.2
+    private const val MIN_FILL = 0.85     // contour area / its quad area
+    private const val CENTER_BIAS = 1.2   // score loses this much per unit of centroid distance from the frame centre
 
     /** Luminance plane of a camera frame, rotated upright, then [detect]. */
     fun detect(proxy: ImageProxy): Pair<List<PointF>, Pair<Int, Int>>? {
@@ -97,15 +100,19 @@ object DocDetect {
             Imgproc.resize(gray, small, Size(), k, k, Imgproc.INTER_AREA)
             Imgproc.GaussianBlur(small, small, Size(5.0, 5.0), 0.0)
             val minArea = small.cols() * small.rows() * MIN_AREA
-            /** Largest few contours of [bin] that are big enough, as a 4-corner polygon. */
-            fun quadIn(bin: Mat, mode: Int): List<PointF>? {
+            /** Big contours of [bin] that are real page-like quads: convex, near-right corners, and filling their outline (merged sheets do not). */
+            fun quadsIn(bin: Mat, mode: Int): List<Pair<List<PointF>, Double>> {
                 val contours = ArrayList<MatOfPoint>()
                 try {
                     Imgproc.findContours(bin, contours, Mat().track(), mode, Imgproc.CHAIN_APPROX_SIMPLE)
                     return contours.map { it to Imgproc.contourArea(it) }.filter { it.second >= minArea }
-                        .sortedByDescending { it.second }.take(5)
-                        .firstNotNullOfOrNull { (c, _) -> fourCorners(c) }
-                        ?.let { pts -> order(pts.map { PointF((it.x / small.cols()).toFloat(), (it.y / small.rows()).toFloat()) }) }
+                        .sortedByDescending { it.second }.take(8)
+                        .mapNotNull { (c, area) ->
+                            val pts = fourCorners(c) ?: return@mapNotNull null
+                            val quadArea = Imgproc.contourArea(MatOfPoint(*pts).track())
+                            if (quadArea <= 0 || area / quadArea < MIN_FILL || !squarish(pts)) return@mapNotNull null
+                            order(pts.map { PointF((it.x / small.cols()).toFloat(), (it.y / small.rows()).toFloat()) }).takeUnless(::hugsFrame)?.let { it to quadArea }
+                        }
                 } finally { contours.forEach { it.release() } }
             }
             // Paper is brighter than what it lies on: an Otsu split finds it even when edges are faint.
@@ -115,8 +122,9 @@ object DocDetect {
             val edges = Mat().track()
             Imgproc.Canny(small, edges, 50.0, 150.0)
             Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(5.0, 5.0)).track())
-            val quad = quadIn(paper, Imgproc.RETR_EXTERNAL)?.takeUnless(::hugsFrame) ?: quadIn(edges, Imgproc.RETR_LIST)?.takeUnless(::hugsFrame)
-            return quad
+            // Other sheets around or under the page: pool both methods' candidates and favour big quads near the middle, where people aim.
+            return (quadsIn(paper, Imgproc.RETR_EXTERNAL) + quadsIn(edges, Imgproc.RETR_LIST))
+                .maxByOrNull { (q, area) -> area * (1 - CENTER_BIAS * hypot(q.sumOf { it.x.toDouble() } / 4 - .5, q.sumOf { it.y.toDouble() } / 4 - .5)) }?.first
         } finally { mats.forEach { it.release() } }
     }
 
@@ -130,6 +138,14 @@ object DocDetect {
                 try { if (pts.size == 4 && Imgproc.isContourConvex(poly)) pts else null } finally { poly.release() }
             }
         } finally { c2f.release(); approx.release() }
+    }
+
+    /** Every corner between 55 and 125 degrees: rejects the skewed 4-gons that approxPolyDP makes out of merged or folded sheets. */
+    internal fun squarish(p: Array<Point>): Boolean = p.indices.all { i ->
+        val a = p[(i + p.size - 1) % p.size]; val b = p[i]; val c = p[(i + 1) % p.size]
+        val v1x = a.x - b.x; val v1y = a.y - b.y; val v2x = c.x - b.x; val v2y = c.y - b.y
+        val cos = (v1x * v2x + v1y * v2y) / (hypot(v1x, v1y) * hypot(v2x, v2y)).coerceAtLeast(1e-9)
+        cos in -0.574..0.574 // cos(125deg)..cos(55deg)
     }
 
     /** Two corners on the frame border means the "page" is really the frame or the page is cut off: better no outline than a wrong one. */

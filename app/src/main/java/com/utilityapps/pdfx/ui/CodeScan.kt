@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui
 
+import com.utilityapps.pdfx.ui.components.GradientButton
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -10,7 +11,6 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -21,10 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,7 +58,7 @@ fun CodeScan(startOnBar: Boolean, onResult: (String) -> Unit, onDone: () -> Unit
     if (!granted) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
             Text(stringResource(R.string.ui_camera_needed))
-            Button({ ask.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.ui_allow_camera)) }
+            GradientButton({ ask.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.ui_allow_camera)) }
             OutlinedButton(onDone) { Text(stringResource(R.string.ui_back)) }
         }
         return
@@ -107,12 +104,6 @@ fun CodeScan(startOnBar: Boolean, onResult: (String) -> Unit, onDone: () -> Unit
         }
         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
             AndroidView({ PreviewView(it).apply { this.controller = controller } }, Modifier.fillMaxSize())
-            Canvas(Modifier.fillMaxSize().padding(20.dp)) {
-                val l = 28.dp.toPx(); val st = Stroke(4.dp.toPx(), cap = StrokeCap.Round); val w = size.width; val h = size.height
-                listOf(Offset(0f, 0f) to (1f to 1f), Offset(w, 0f) to (-1f to 1f), Offset(0f, h) to (1f to -1f), Offset(w, h) to (-1f to -1f)).forEach { (o, d) ->
-                    drawLine(primary, o, Offset(o.x + d.first * l, o.y), st.width, st.cap); drawLine(primary, o, Offset(o.x, o.y + d.second * l), st.width, st.cap)
-                }
-            }
             Text(stringResource(R.string.cs_hint), Modifier.align(Alignment.BottomCenter).padding(12.dp), color = white)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {

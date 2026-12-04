@@ -12,5 +12,17 @@
     <string name="ed_bw">Black &amp; white</string>
     <string name="ed_enhance">Enhance</string>
     <string name="ed_crop_hint">Drag the corner dots to select the page</string>
+    <string name="ed_draw">Draw</string>
+    <string name="ed_text">Text</string>
+    <string name="ed_pen">Pen</string>
+    <string name="ed_marker">Marker</string>
+    <string name="ed_dashed">Dashed</string>
+    <string name="ed_size">Size</string>
+    <string name="ed_font_sans">Sans</string>
+    <string name="ed_font_serif">Serif</string>
+    <string name="ed_font_mono">Mono</string>
+    <string name="ed_font_bold">Bold</string>
+    <string name="ed_font_script">Script</string>
+    <string name="ed_text_hint">Tap to add text. Tap a text to select it, then drag to move. Hold the top handle to rotate, the corner handle to resize.</string>
     <string name="ed_failed">Could not edit this page</string>
 </resources>

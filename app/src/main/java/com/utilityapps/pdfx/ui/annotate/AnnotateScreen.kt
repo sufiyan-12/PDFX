@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.annotate
 
+import com.utilityapps.pdfx.ui.components.GradientButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -64,7 +66,7 @@ fun AnnotateScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit) {
     var drag by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var noteAt by remember { mutableStateOf<Offset?>(null) }
     var noteText by remember { mutableStateOf("") }
-    var flatten by remember { mutableStateOf(false) }
+    var flatten by remember { mutableStateOf(true) } // most viewers (and ours below Android 15) do not draw ink annotations
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -89,8 +91,12 @@ fun AnnotateScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             ColorRow(color) { color = it }
             Row {
-                TextButton(onClick = { redo = redo + listOf(marks); marks = undo.last(); undo = undo.dropLast(1) }, enabled = undo.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit_undo)) }
-                TextButton(onClick = { undo = undo + listOf(marks); marks = redo.last(); redo = redo.dropLast(1) }, enabled = redo.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit_redo)) }
+                androidx.compose.material3.IconButton({ redo = redo + listOf(marks); marks = undo.last(); undo = undo.dropLast(1) }, enabled = undo.isNotEmpty()) {
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_undo), stringResource(R.string.edit_undo))
+                }
+                androidx.compose.material3.IconButton({ undo = undo + listOf(marks); marks = redo.last(); redo = redo.dropLast(1) }, enabled = redo.isNotEmpty()) {
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_undo), stringResource(R.string.edit_redo), Modifier.graphicsLayer { scaleX = -1f }) // mirrored undo
+                }
             }
         }
         val p = pdf
@@ -121,7 +127,7 @@ fun AnnotateScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit) {
             Switch(flatten, { flatten = it }); Text(stringResource(R.string.annot_flatten))
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
+        GradientButton(
             onClick = {
                 scope.runEdit({ busy = it }, { error = it }) {
                     val out = File(ctx.newOutDir(), input.nameWithoutExtension + "_annotated.pdf")

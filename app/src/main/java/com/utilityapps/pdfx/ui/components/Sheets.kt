@@ -7,12 +7,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,10 +78,25 @@ fun ConfirmSheet(title: String, message: String, confirm: String, onConfirm: () 
     PrimaryButton(confirm, { onDismiss(); onConfirm() }, danger = danger)
 }
 
+/** Red to light-red brand button. [danger] keeps the flat error colour. */
+@Composable
+fun GradientButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val brush = when {
+        !enabled -> SolidColor(cs.onSurface.copy(alpha = 0.12f))
+        danger -> SolidColor(cs.error)
+        else -> Brush.horizontalGradient(listOf(cs.primary, lerp(cs.primary, Color.White, 0.38f)))
+    }
+    val fg = if (!enabled) cs.onSurface.copy(alpha = 0.38f) else if (danger) cs.onError else cs.onPrimary
+    Row(
+        modifier.heightIn(min = 52.dp).clip(CircleShape).background(brush).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) { CompositionLocalProvider(LocalContentColor provides fg) { content() } }
+}
+
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false) {
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, shape = RoundedCornerShape(16.dp),
-        colors = if (danger) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors()) { Text(text, style = MaterialTheme.typography.titleMedium) }
+    GradientButton(onClick, modifier.fillMaxWidth(), enabled, danger) { Text(text, style = MaterialTheme.typography.titleMedium) }
 }
 
 /** Rounded coloured square holding a tool/category icon. */

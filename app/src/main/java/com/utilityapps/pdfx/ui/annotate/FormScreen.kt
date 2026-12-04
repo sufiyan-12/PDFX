@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui.annotate
 
+import com.utilityapps.pdfx.ui.components.GradientButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,11 +66,11 @@ fun FormScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit) {
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(list, key = { it.name }) { f ->
                     when (f.type) {
-                        FormEngine.Type.Text -> OutlinedTextField(values[f.name].orEmpty(), { values[f.name] = it }, label = { Text(f.name) }, modifier = Modifier.fillMaxWidth())
+                        FormEngine.Type.Text -> OutlinedTextField(values[f.name].orEmpty(), { values[f.name] = it }, label = { Text(f.label) }, modifier = Modifier.fillMaxWidth())
                         FormEngine.Type.Checkbox -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(values[f.name] == "true", { values[f.name] = it.toString() }); Text(f.name)
+                            Checkbox(values[f.name] == "true", { values[f.name] = it.toString() }); Text(f.label)
                         }
-                        else -> Column2(f.name) {
+                        else -> Column2(f.label) {
                             // Radio / dropdown / list: tap a choice. Same single-choice control for all three.
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ChoiceMenu(f.options, values[f.name].orEmpty()) { values[f.name] = it }
@@ -82,7 +83,7 @@ fun FormScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit) {
         warn?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         error?.takeIf { fields?.isNotEmpty() == true }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Switch(flatten, { flatten = it }); Text(stringResource(R.string.form_flatten)) }
-        Button(
+        GradientButton(
             onClick = {
                 scope.runEdit({ busy = it }, { error = it }) {
                     val out = File(ctx.newOutDir(), input.nameWithoutExtension + "_filled.pdf")

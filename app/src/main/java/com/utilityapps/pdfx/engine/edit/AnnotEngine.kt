@@ -43,7 +43,7 @@ object AnnotEngine {
             for (m in marks) {
                 require(m.page in 1..doc.numberOfPages) { "Page must be between 1 and ${doc.numberOfPages}." }
                 val page = doc.getPage(m.page - 1)
-                val a = build(doc, PageGeo.of(page), m)
+                val a = build(doc, PageGeo.of(page), m).apply { isPrinted = true } // renderers (and printers) only draw printable annotations
                 val list = page.annotations
                 list.add(a)
                 page.annotations = list

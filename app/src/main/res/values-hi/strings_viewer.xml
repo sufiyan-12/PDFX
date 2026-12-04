@@ -9,6 +9,7 @@
     <string name="viewer_next">अगला परिणाम</string>
     <string name="viewer_close">बंद करें</string>
     <string name="viewer_hits">%1$d / %2$d</string>
+    <string name="viewer_searching">खोज रहे हैं…</string>
     <string name="viewer_no_hits">कोई परिणाम नहीं</string>
     <string name="viewer_more">और विकल्प</string>
     <string name="viewer_go_to_page">पेज पर जाएँ</string>

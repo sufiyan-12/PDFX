@@ -45,11 +45,13 @@ object RedactFinder {
         loadDoc(input).use { doc ->
             object : PDFTextStripper() {
                 override fun writeString(text: String, positions: MutableList<TextPosition>) {
-                    // Position list and string can differ in length for ligatures; only trust 1:1 chunks.
-                    if (positions.size != text.length) return
-                    for (r in match(text, patterns)) {
-                        val ps = positions.subList(r.first, r.last + 1)
-                        val rect = RectF(ps.minOf { it.xDirAdj }, ps.minOf { it.yDirAdj - it.heightDir }, ps.maxOf { it.xDirAdj + it.widthDirAdj }, ps.maxOf { it.yDirAdj })
+                    // Ligatures make the position list and string differ in length, so ranges can't be mapped: cover the whole chunk rather than leak a match.
+                    val exact = positions.size == text.length
+                    for (r in match(text, patterns).let { if (exact || it.isEmpty()) it else listOf(text.indices) }) {
+                        val ps = if (exact) positions.subList(r.first, r.last + 1) else positions
+                        // heightDir is about the x-height: ascenders, "@" and descenders poked out of the bar. Cover a full em above and 0.3 em below the baseline.
+                        val em = ps.maxOf { maxOf(it.fontSizeInPt, it.heightDir) }
+                        val rect = RectF(ps.minOf { it.xDirAdj } - em * 0.05f, ps.minOf { it.yDirAdj } - em, ps.maxOf { it.xDirAdj + it.widthDirAdj } + em * 0.05f, ps.maxOf { it.yDirAdj } + em * 0.3f)
                         out.getOrPut(currentPageNo - 1) { mutableListOf() }.add(rect)
                     }
                 }

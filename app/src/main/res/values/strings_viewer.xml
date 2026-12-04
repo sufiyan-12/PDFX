@@ -9,6 +9,7 @@
     <string name="viewer_next">Next result</string>
     <string name="viewer_close">Close</string>
     <string name="viewer_hits">%1$d of %2$d</string>
+    <string name="viewer_searching">Searching…</string>
     <string name="viewer_no_hits">No results</string>
     <string name="viewer_more">More options</string>
     <string name="viewer_go_to_page">Go to page</string>

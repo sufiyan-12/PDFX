@@ -44,7 +44,7 @@ class EditToolsTest {
 
     @Test fun watermarkAddsText() {
         val out = File(dir, "wm.pdf").also { PdfEngine.watermark(src, it, "CONFIDENTIAL") }
-        assertTrue(text(out).contains("CONFIDENTIAL"))
+        assertTrue(text(out).filterNot { it.isWhitespace() }.contains("CONFIDENTIAL")) // 45-degree text comes out one glyph per line
     }
 
     @Test fun pageNumbersAreAdded() {

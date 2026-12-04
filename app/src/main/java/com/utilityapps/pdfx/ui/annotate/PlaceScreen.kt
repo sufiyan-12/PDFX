@@ -1,10 +1,14 @@
 package com.utilityapps.pdfx.ui.annotate
 
+import com.utilityapps.pdfx.ui.components.GradientButton
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +80,7 @@ fun PlaceScreen(input: File, mode: PlaceMode, onDone: (File) -> Unit, onBack: ()
     var error by remember { mutableStateOf<String?>(null) }
     // image
     var image by remember { mutableStateOf<Bitmap?>(null) }
+    val previewImg = remember(image) { image?.asImageBitmap() }
     var opacity by remember { mutableStateOf(1f) }
     var allPages by remember { mutableStateOf(false) }
     var drawing by remember { mutableStateOf(false) }
@@ -97,10 +102,13 @@ fun PlaceScreen(input: File, mode: PlaceMode, onDone: (File) -> Unit, onBack: ()
     }
 
     EditScaffold(stringResource(mode.title), onBack) {
-        androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Only the options scroll (capped), so the page below keeps its height and drags on it never scroll the screen.
+        androidx.compose.foundation.layout.Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (mode) {
                 PlaceMode.Image -> {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // The picked or drawn image, outlined, so it is clear what will be placed.
+                        previewImg?.let { Image(it, stringResource(R.string.place_choose_image), Modifier.size(48.dp).border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)).padding(4.dp)) }
                         OutlinedButton(onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.place_choose_image)) }
                         OutlinedButton(onClick = { drawing = !drawing }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.place_draw_signature)) }
                         saved.forEach { f ->
@@ -112,7 +120,7 @@ fun PlaceScreen(input: File, mode: PlaceMode, onDone: (File) -> Unit, onBack: ()
                         SignaturePad(strokes)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { strokes.clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit_clear)) }
-                            Button(onClick = {
+                            GradientButton(onClick = {
                                 if (strokes.isNotEmpty()) { val b = renderSignature(strokes.toList()); store.save(b); saved = store.list(); image = b; strokes.clear(); drawing = false }
                             }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.place_save_signature)) }
                         }
@@ -140,6 +148,7 @@ fun PlaceScreen(input: File, mode: PlaceMode, onDone: (File) -> Unit, onBack: ()
                 }
             }
             Text(stringResource(R.string.place_hint))
+        }
             val p = pdf
             if (p == null) Text(stringResource(R.string.edit_loading)) else {
                 PageNav(page, p.count) { page = it.coerceIn(0, p.count - 1); rect = null }
@@ -151,17 +160,22 @@ fun PlaceScreen(input: File, mode: PlaceMode, onDone: (File) -> Unit, onBack: ()
                         rect?.let { r ->
                             val tl = Offset(r.left * size.width, r.top * size.height)
                             if (mode == PlaceMode.Shape && (shape == EditEngine.Shape.Line || shape == EditEngine.Shape.Arrow)) drawLine(Color(color), Offset(r.x1 * size.width, r.y1 * size.height), Offset(r.x2 * size.width, r.y2 * size.height), 4f)
-                            else drawRect(Color(color), tl, Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height), style = Stroke(3f))
+                            else {
+                                val sz = Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height)
+                                // Show the picture itself where it will land, at the chosen opacity, not just an outline.
+                                if (mode == PlaceMode.Image) previewImg?.let { drawImage(it, dstOffset = androidx.compose.ui.unit.IntOffset(tl.x.toInt(), tl.y.toInt()), dstSize = androidx.compose.ui.unit.IntSize(sz.width.toInt().coerceAtLeast(1), sz.height.toInt().coerceAtLeast(1)), alpha = opacity) }
+                                drawRect(Color(color), tl, sz, style = Stroke(3f))
+                            }
                         }
                     },
                 )
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(
+            GradientButton(
                 onClick = {
-                    val r = rect ?: return@Button
+                    val r = rect ?: return@GradientButton
                     scope.runEdit({ busy = it }, { error = it }) {
-                        val out = File(ctx.newOutDir(), input.nameWithoutExtension + "_edited.pdf")
+                        val out = File(ctx.newOutDir(), input.nameWithoutExtension + when (mode) { PlaceMode.Image -> "_image"; PlaceMode.Shape -> "_shapes"; PlaceMode.Stamp -> "_stamped"; PlaceMode.ReplaceText -> "_replaced" } + ".pdf")
                         val n = page + 1
                         when (mode) {
                             PlaceMode.Image -> EditEngine.addImage(input, out, image!!, if (allPages) (1..(pdf?.count ?: 1)).toList() else listOf(n), r, opacity)
@@ -175,6 +189,5 @@ fun PlaceScreen(input: File, mode: PlaceMode, onDone: (File) -> Unit, onBack: ()
                 enabled = ready && !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(stringResource(if (busy) R.string.edit_working else R.string.edit_save)) }
-        }
     }
 }

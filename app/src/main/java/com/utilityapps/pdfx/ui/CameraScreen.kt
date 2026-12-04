@@ -1,5 +1,6 @@
 package com.utilityapps.pdfx.ui
 
+import com.utilityapps.pdfx.ui.components.GradientButton
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -110,7 +111,7 @@ fun CameraCapture(shots: List<File>, searchable: Boolean, onSearchable: (Boolean
         // shortcut: after "don't ask again" the Allow button does nothing; add an app-settings link if users get stuck.
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
             Text(stringResource(R.string.ui_camera_needed))
-            Button({ ask.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.ui_allow_camera)) }
+            GradientButton({ ask.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.ui_allow_camera)) }
             OutlinedButton(onDone) { Text(stringResource(R.string.ui_back)) }
         }
         return
@@ -124,6 +125,8 @@ fun CameraCapture(shots: List<File>, searchable: Boolean, onSearchable: (Boolean
     }
     val dir = remember { File(ctx.cacheDir, "in/camera_${System.nanoTime()}").apply { mkdirs() } }
     var flash by remember { mutableStateOf(false) }
+    // Torch, not capture flash: the capture flash is skipped by many phones in low-latency mode, and a steady light also helps live page detection.
+    LaunchedEffect(flash) { controller.enableTorch(flash) }
     var shooting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     // Live page outline: corners as 0..1 of the upright camera frame (frame = its pixel size, for mapping onto the preview).
@@ -143,7 +146,7 @@ fun CameraCapture(shots: List<File>, searchable: Boolean, onSearchable: (Boolean
     fun shoot() {
         shooting = true; error = null
         val file = File(dir, "photo_${System.currentTimeMillis()}.jpg")
-        controller.imageCaptureFlashMode = if (flash) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+        controller.imageCaptureFlashMode = ImageCapture.FLASH_MODE_OFF // the torch is already on when flash is
         controller.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
             ContextCompat.getMainExecutor(ctx),
