@@ -32,6 +32,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -60,9 +61,19 @@ import com.utilityapps.pdfx.engine.ml.ScanIndex
 import com.utilityapps.pdfx.ui.viewer.SharedPrefsLastPageStore
 import com.utilityapps.pdfx.ui.settings.Onboarding
 import com.utilityapps.pdfx.ui.settings.SettingsStore
+import com.utilityapps.pdfx.ads.AdsManager
+import com.utilityapps.pdfx.ads.findActivity
+import com.utilityapps.pdfx.ui.pro.ProConfig
+import com.utilityapps.pdfx.ui.pro.ProHost
+import com.utilityapps.pdfx.ui.pro.ProStore
+import com.utilityapps.pdfx.ui.auth.AuthStore
+import com.utilityapps.pdfx.ui.auth.SignInScreen
+import com.utilityapps.pdfx.ui.cloud.CloudPro
+import com.utilityapps.pdfx.ui.cloud.CloudScreen
+import com.utilityapps.pdfx.ui.pro.requirePro
 import com.utilityapps.pdfx.ui.theme.PDFXTheme
 
-enum class Pick { PDFS, PDF, IMAGES, CAMERA, PDF_OR_IMAGE, CODE, TEXT, NONE }
+enum class Pick { PDFS, PDF, IMAGES, CAMERA, PDF_OR_IMAGE, CODE, TEXT, WORD, SHEET, SLIDES, NONE }
 
 enum class Tool(@StringRes val label: Int, val pick: Pick) {
     Merge(R.string.tool_merge, Pick.PDFS),
@@ -113,24 +124,43 @@ enum class Tool(@StringRes val label: Int, val pick: Pick) {
     FillForm(R.string.tool_fillform, Pick.PDF),
     FlattenAnnots(R.string.tool_flattenannots, Pick.PDF),
     Redact(R.string.tool_redact, Pick.PDF),
+    WordToPdf(R.string.tool_wordtopdf, Pick.WORD),
+    ExcelToPdf(R.string.tool_exceltopdf, Pick.SHEET),
+    PptToPdf(R.string.tool_ppttopdf, Pick.SLIDES),
+    PdfToWord(R.string.tool_pdftoword, Pick.PDF),
+    PdfToExcel(R.string.tool_pdftoexcel, Pick.PDF),
+    PdfToPpt(R.string.tool_pdftoppt, Pick.PDF),
 }
 
 sealed interface Screen {
     data object Home : Screen
+    data object Cloud : Screen
     data class Viewer(val uri: Uri) : Screen
     data class ToolRun(val tool: Tool, val uris: List<Uri> = emptyList(), val variant: String? = null) : Screen
 }
 
 @Composable
 fun App(screen: Screen, onScreen: (Screen) -> Unit) {
+    AppContent(screen, onScreen)
+}
+
+@Composable
+private fun AppContent(screen: Screen, onScreen: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val repo = remember { LibraryRepo(ctx) }
     val store = remember { SettingsStore(ctx) }
+    remember { ProStore.init(ctx) }
+    remember { CloudPro.requirePro = { f, ok -> if (ProConfig.CLOUD_SYNC_PRO) requirePro(f, ok) else ok() } } // cloud Pro gates -> ProStore
+    val auth = remember { AuthStore.get(ctx) }
+    val authState by auth.state.collectAsState()
     val s by store.settings.collectAsState()
     LaunchedEffect(Unit) { RedactorProvider.redactor = NormalisedRedactor }
     LaunchedEffect(Unit) { ScanIndex.indexer = object : OcrIndexer { override suspend fun index(path: String, text: String) = repo.indexText(path, text) } }
     PDFXTheme(s.theme, s.dynamicColor) {
         if (!s.onboarded) { Onboarding(onDone = { store.update { it.copy(onboarded = true) } }); return@PDFXTheme }
+        if (!authState.prompted) { SignInScreen(onDone = { auth.markPrompted() }); return@PDFXTheme } // offered once, guest = skip
+        // Consent + ad init only after onboarding; ads never load for Pro.
+        LaunchedEffect(Unit) { ctx.findActivity()?.let(AdsManager::gatherConsent) }
         BackHandler(screen != Screen.Home) { onScreen(Screen.Home) }
         // Home stays composed underneath; a tool/viewer screen grows out of the last touch point over it, and shrinks back on close.
         var origin by remember { mutableStateOf(Offset.Unspecified) }
@@ -143,6 +173,7 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
                 shown = screen
                 if (opening) { reveal.snapTo(0f); reveal.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
             } else if (shown != Screen.Home) {
+                if (shown is Screen.ToolRun) ctx.findActivity()?.let(AdsManager::maybeShowInterstitial) // natural break: a tool flow just closed
                 refresh++ // the tool may have added files: rebuild Home behind the closing animation
                 reveal.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
                 shown = Screen.Home
@@ -151,15 +182,22 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) { val e = awaitPointerEvent(PointerEventPass.Initial); e.changes.firstOrNull { it.pressed }?.let { origin = it.position } } }
         }) {
+            val tab = rememberSaveable { mutableIntStateOf(0) } // outside key(refresh) so closing a tool returns to the tab it came from
             key(refresh) {
                 MainShell(
                     tools = remember(ctx) { Tool.entries.map { defaultToolItem(it.name, ctx.getString(it.label)) } },
                     repo = repo, settings = store,
                     // "Tool:variant" lets one tool open pre-set (e.g. QrScan:bar).
-                    onTool = { onScreen(Screen.ToolRun(Tool.valueOf(it.substringBefore(':')), variant = it.substringAfter(':', "").ifEmpty { null })) },
+                    onTool = { id ->
+                        val open = { onScreen(Screen.ToolRun(Tool.valueOf(id.substringBefore(':')), variant = id.substringAfter(':', "").ifEmpty { null })) }
+                        if (id.substringBefore(':') in ProConfig.PRO_TOOLS) requirePro(id.substringBefore(':'), open) else open()
+                    },
                     onOpenFile = { onScreen(Screen.Viewer(it)) },
+                    onCloud = { onScreen(Screen.Cloud) },
+                    tabState = tab,
                 )
             }
+            ProHost()
             val top = shown
             if (top != Screen.Home) Box(Modifier.fillMaxSize().graphicsLayer {
                 val o = if (origin.isSpecified) origin else Offset(size.width / 2, size.height / 2)
@@ -173,6 +211,7 @@ fun App(screen: Screen, onScreen: (Screen) -> Unit) {
             }) {
                 when (top) {
                     Screen.Home -> {}
+                    Screen.Cloud -> CloudScreen({ onScreen(Screen.Home) }) { onScreen(it) }
                     is Screen.Viewer -> {
                         LaunchedEffect(top.uri) {
                             val f = withContext(Dispatchers.IO) { runCatching { ctx.persistRecent(top.uri) }.getOrNull() }

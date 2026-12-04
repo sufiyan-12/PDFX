@@ -15,6 +15,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PDFX">
+        <!-- Per build type: test id in debug, real id in release (app/build.gradle.kts). Must equal AdsConfig.APP_ID. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
@@ -35,6 +41,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- OAuth redirect for Google Drive / Dropbox / OneDrive (see data/cloud/CloudConfig.kt). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="com.utilityapps.pdfx" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

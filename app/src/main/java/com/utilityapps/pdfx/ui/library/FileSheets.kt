@@ -15,13 +15,17 @@ import androidx.core.content.FileProvider
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.data.LibFile
 import com.utilityapps.pdfx.data.LibraryRepo
+import com.utilityapps.pdfx.files.copyToCache
+import com.utilityapps.pdfx.ui.cloud.CloudSaveSheet
 import com.utilityapps.pdfx.ui.components.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
-enum class FileSheet { ROW, RENAME, MOVE, DELETE, INFO }
+enum class FileSheet { ROW, RENAME, MOVE, DELETE, INFO, CLOUD }
 
 // shortcut: only app-library files are shareable via FileProvider (see file_paths.xml); other entries share their content:// uri.
 private fun LibFile.shareUri(ctx: Context): Uri =
@@ -44,12 +48,18 @@ fun FileSheets(state: Pair<FileSheet, LibFile>?, onState: (Pair<FileSheet, LibFi
                             .putExtra(Intent.EXTRA_STREAM, f.shareUri(ctx)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
                     }
                 },
+                SheetAction(R.drawable.ic_cloud, ctx.getString(R.string.cl_save_to)) { onState(FileSheet.CLOUD to f) },
                 SheetAction(R.drawable.ic_fs_edit, ctx.getString(R.string.cd_rename)) { onState(FileSheet.RENAME to f) },
                 SheetAction(R.drawable.ic_folder, ctx.getString(R.string.move_to_folder)) { onState(FileSheet.MOVE to f) },
                 SheetAction(if (f.favorite) R.drawable.ic_fs_star else R.drawable.ic_fs_star_outline, ctx.getString(if (f.favorite) R.string.fs_unfavorite else R.string.fs_favorite)) { act { repo.setFavorite(f.path, !f.favorite) } },
                 SheetAction(R.drawable.ic_info, ctx.getString(R.string.fs_info)) { onState(FileSheet.INFO to f) },
                 SheetAction(R.drawable.ic_delete, ctx.getString(R.string.delete), danger = true) { onState(FileSheet.DELETE to f) },
             )) { close() }
+            FileSheet.CLOUD -> {
+                // Library files are plain paths; content:// entries are copied to cache first.
+                val local by produceState<File?>(null, f.path) { value = withContext(Dispatchers.IO) { runCatching { if (f.path.startsWith("content:")) ctx.copyToCache(Uri.parse(f.path)) else File(f.path.removePrefix("file:")) }.getOrNull() } }
+                local?.let { CloudSaveSheet(listOf(it), close) }
+            }
             FileSheet.DELETE -> ConfirmSheet(stringResource(R.string.delete_title, f.name),
                 stringResource(if (f.inLibrary) R.string.delete_body_library else R.string.delete_body_index), stringResource(R.string.delete),
                 { act { repo.delete(f) } }, close, danger = true)

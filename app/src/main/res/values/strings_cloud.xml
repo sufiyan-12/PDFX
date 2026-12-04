@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cl_title">Cloud storage</string>
+    <string name="cl_accounts">Accounts</string>
+    <string name="cl_connect">Connect %1$s</string>
+    <string name="cl_disconnect">Disconnect</string>
+    <string name="cl_none">No account connected yet. Connect one to open and save files from the cloud.</string>
+    <string name="cl_root">My files</string>
+    <string name="cl_empty">Nothing here</string>
+    <string name="cl_back">Back</string>
+    <string name="cl_retry">Retry</string>
+    <string name="cl_open_from">Open from cloud</string>
+    <string name="cl_save_to">Save to cloud</string>
+    <string name="cl_save_here">Save here</string>
+    <string name="cl_saving">Saving…</string>
+    <string name="cl_saved">Saved to %1$s</string>
+    <string name="cl_failed">Failed: %1$s</string>
+    <string name="cl_need_account">Connect a cloud account first (Files, Cloud).</string>
+    <string name="cl_downloading">Downloading…</string>
+    <string name="cl_unsupported">This file type cannot be opened here.</string>
+    <string name="cl_delete_title">Delete %1$s?</string>
+    <string name="cl_delete_body">It will be deleted from your cloud storage.</string>
+    <string name="cl_drive_hint">Shows files saved from PDFX. To open any other Drive file, use Files, Add, Open a PDF and pick Drive.</string>
+    <string name="cl_offline">No internet connection.</string>
+    <string name="cl_expired">Session expired. Disconnect and reconnect this account.</string>
+    <string name="cl_auto_failed">Auto-upload to %1$s failed: %2$s</string>
+    <string name="cl_auto_upload">Auto-upload results</string>
+    <string name="cl_auto_upload_sub">Save every finished result to the root folder of this account</string>
+
+    <string name="au_title">Sign in</string>
+    <string name="au_sub">Optional. Your name and picture are only stored on this device.</string>
+    <string name="au_google">Continue with Google</string>
+    <string name="au_guest">Continue as guest</string>
+    <string name="au_not_configured">%1$s sign-in is not configured yet. Add its keys (see docs/CLOUD_AND_AUTH.md).</string>
+    <string name="au_failed">Sign-in failed: %1$s</string>
+    <string name="au_signed_in_as">Signed in with %1$s</string>
+    <string name="au_signed_out">Not signed in</string>
+    <string name="au_tap_sign_in">Sign in or continue as guest</string>
+    <string name="au_sign_out">Sign out</string>
+    <string name="au_guest_name">Guest</string>
+    <string name="au_cd_avatar">Profile picture</string>
+</resources>

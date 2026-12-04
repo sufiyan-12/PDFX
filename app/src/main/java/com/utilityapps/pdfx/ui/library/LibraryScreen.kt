@@ -53,7 +53,7 @@ private enum class Tab { RECENT, ALL, FAV }
 @Composable
 fun LibraryScreen(
     repo: LibraryRepo, onOpenFile: (Uri) -> Unit, modifier: Modifier = Modifier,
-    onScan: (() -> Unit)? = null, onImagesToPdf: (() -> Unit)? = null,
+    onScan: (() -> Unit)? = null, onImagesToPdf: (() -> Unit)? = null, onCloud: (() -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -88,6 +88,7 @@ fun LibraryScreen(
         Column(Modifier.padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.fs_files), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                onCloud?.let { IconButton(it) { Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.cl_title)) } }
                 IconButton({ searching = !searching; if (!searching) query = "" }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.fs_search)) }
                 IconButton({ grid = !grid; prefs.edit().putBoolean("grid", grid).apply() }) {
                     Icon(painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_view_grid), stringResource(if (grid) R.string.fs_view_list else R.string.fs_view_grid))
@@ -121,6 +122,7 @@ fun LibraryScreen(
 
     if (addSheet) ActionSheet(stringResource(R.string.fs_add), buildList {
         add(SheetAction(R.drawable.ic_document, ctx.getString(R.string.fs_open_pdf)) { picker.launch(arrayOf("application/pdf")) })
+        onCloud?.let { add(SheetAction(R.drawable.ic_cloud, ctx.getString(R.string.cl_open_from), onClick = it)) }
         onScan?.let { add(SheetAction(R.drawable.ic_camera, ctx.getString(R.string.fs_scan), onClick = it)) }
         onImagesToPdf?.let { add(SheetAction(R.drawable.ic_images_to_pdf, ctx.getString(R.string.fs_images_to_pdf), onClick = it)) }
     }) { addSheet = false }
@@ -147,7 +149,8 @@ private fun FileRow(f: LibFile, ctx: Context, modifier: Modifier, onMore: () -> 
                     if (f.favorite) Icon(painterResource(R.drawable.ic_fs_star), stringResource(R.string.cd_favorite), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                 }
                 Text(stringResource(R.string.fs_row_sub, Formatter.formatShortFileSize(ctx, f.size),
-                    DateUtils.getRelativeTimeSpanString(maxOf(f.opened, f.modified), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE)),
+                    maxOf(f.opened, f.modified).let { t -> if (System.currentTimeMillis() - t < DateUtils.MINUTE_IN_MILLIS) stringResource(R.string.lib_just_now) // not "0 min ago"
+                        else DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE) }),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onMore) { Icon(painterResource(R.drawable.ic_fs_more), stringResource(R.string.fs_more)) }

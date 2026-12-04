@@ -47,6 +47,9 @@ import com.utilityapps.pdfx.ui.home.ToolsScreen
 import com.utilityapps.pdfx.ui.library.LibraryScreen
 import com.utilityapps.pdfx.ui.settings.SettingsScreen
 import com.utilityapps.pdfx.ui.settings.SettingsStore
+import com.utilityapps.pdfx.ads.AdBanner
+import com.utilityapps.pdfx.ui.pro.Gold
+import com.utilityapps.pdfx.ui.pro.LocalPro
 
 /** Five tabs: Home, Files, Scan, Tools, Settings. Scan opens the scan flow instead of selecting a tab. */
 @Composable
@@ -56,8 +59,10 @@ fun MainShell(
     settings: SettingsStore,
     onTool: (String) -> Unit,
     onOpenFile: (Uri) -> Unit,
+    onCloud: () -> Unit = {},
+    tabState: androidx.compose.runtime.MutableIntState = rememberSaveable { mutableIntStateOf(0) },
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by tabState
     var recents by remember { mutableStateOf(emptyList<LibFile>()) }
     var version by remember { mutableIntStateOf(0) }
     LaunchedEffect(tab, version) { recents = repo.list(recentsOnly = true, limit = 20).filter { java.io.File(it.path).exists() }.take(10) }
@@ -80,24 +85,26 @@ fun MainShell(
     val hider = remember {
         object : NestedScrollConnection {
             var run = 0f // distance scrolled in the current direction, so slow drags still trigger
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y * run < 0f) run = 0f
-                run += available.y
+            // Only content that actually moved counts: on a page too short to scroll the bar never hides (it could not be brought back).
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y * run < 0f) run = 0f
+                run += consumed.y
                 if (run < -40f) navVisible = false else if (run > 40f) navVisible = true
                 return Offset.Zero
             }
         }
     }
-    Scaffold { pad ->
+    // Banner only on Home and Files (never viewer/camera/tool flows); as bottomBar it shrinks the content so the floating nav sits above it.
+    Scaffold(bottomBar = { if (tab == 0 || tab == 1) AdBanner() }) { pad ->
         Box(Modifier.fillMaxSize().nestedScroll(hider)) {
             val m = Modifier.padding(pad)
             // Tabs stay composed once visited (and are pre-warmed one by one), so switching only measures and draws.
             KeepAlive(0, tab, from, loaded) { HomeScreen(tools, recents, onTool, onOpenFile, m, repo = repo, onChanged = { version++ }) }
-            KeepAlive(1, tab, from, loaded) { LibraryScreen(repo, onOpenFile, m.padding(bottom = NAV_SPACE), onScan = { onTool("Scan") }, onImagesToPdf = { onTool("ImagesToPdf") }) }
+            KeepAlive(1, tab, from, loaded) { LibraryScreen(repo, onOpenFile, m.padding(bottom = NAV_SPACE), onScan = { onTool("Scan") }, onImagesToPdf = { onTool("ImagesToPdf") }, onCloud = onCloud) }
             KeepAlive(3, tab, from, loaded) { ToolsScreen(tools, onTool, m) }
             KeepAlive(4, tab, from, loaded) { SettingsScreen(settings, m) }
             val show by animateFloatAsState(if (navVisible) 1f else 0f, tween(280), label = "navShow")
-            if (show > 0f) GlassNav(tabs, tab, { from = tab; tab = it }, { onTool("Scan") }, Modifier.align(Alignment.BottomCenter).graphicsLayer {
+            if (show > 0f) GlassNav(tabs, tab, { from = tab; tab = it }, { onTool("Scan") }, Modifier.padding(bottom = pad.calculateBottomPadding()).align(Alignment.BottomCenter).graphicsLayer {
                 alpha = show; scaleX = .6f + .4f * show; scaleY = scaleX; transformOrigin = TransformOrigin(.5f, 1f); translationY = (1f - show) * 24.dp.toPx()
             })
         }
@@ -135,6 +142,7 @@ private fun GlassNav(tabs: List<Pair<Int, Int>>, selected: Int, onTab: (Int) -> 
                             Box(
                                 Modifier.size(54.dp).clip(CircleShape)
                                     .background(Brush.linearGradient(listOf(cs.primary, cs.tertiary)))
+                                    .then(if (LocalPro.current) Modifier.border(2.5.dp, Gold.gradient, CircleShape) else Modifier) // gold ring when Pro
                                     .clickable(onClickLabel = stringResource(label), onClick = onScan),
                                 contentAlignment = Alignment.Center,
                             ) { Icon(painterResource(icon), null, tint = cs.onPrimary, modifier = Modifier.size(28.dp)) }
@@ -145,7 +153,7 @@ private fun GlassNav(tabs: List<Pair<Int, Int>>, selected: Int, onTab: (Int) -> 
                         // Bouncy pop on selection: the bubble springs in from 0 with overshoot.
                         val pop by animateFloatAsState(if (sel) 1f else 0f, spring(dampingRatio = .35f, stiffness = 500f), label = "pop")
                         Box(Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(label)) { onTab(i) }, contentAlignment = Alignment.Center) {
-                            Box(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp).graphicsLayer { scaleX = pop; scaleY = pop; alpha = pop.coerceIn(0f, 1f) }.clip(CircleShape).background(cs.primary.copy(alpha = .14f)))
+                            Box(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp).graphicsLayer { scaleX = pop; scaleY = pop; alpha = pop.coerceIn(0f, 1f) }.clip(CircleShape).background(if (LocalPro.current) Gold.Mid.copy(alpha = .28f) else cs.primary.copy(alpha = .14f)))
                             Column(Modifier.graphicsLayer { scaleX = 1f + .12f * pop; scaleY = scaleX }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(painterResource(icon), null, tint = tint)
                                 Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = tint)

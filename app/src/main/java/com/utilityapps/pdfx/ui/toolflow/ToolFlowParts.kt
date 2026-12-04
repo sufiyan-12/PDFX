@@ -54,6 +54,47 @@ fun toolDescription(tool: Tool): Int = when (tool) {
     Tool.RemovePages -> R.string.tf_desc_removepages
     Tool.ExtractPages -> R.string.tf_desc_extractpages
     Tool.Sign -> R.string.tf_desc_sign
+    Tool.Organize -> R.string.tf_desc_organize
+    Tool.ExtractText -> R.string.tf_desc_extracttext
+    Tool.Reverse -> R.string.tf_desc_reverse
+    Tool.ResizePages -> R.string.tf_desc_resizepages
+    Tool.Repair -> R.string.tf_desc_repair
+    Tool.Grayscale -> R.string.tf_desc_grayscale
+    Tool.Flatten -> R.string.tf_desc_flatten
+    Tool.Metadata -> R.string.tf_desc_metadata
+    Tool.PdfToText -> R.string.tf_desc_pdftotext
+    Tool.ExtractImages -> R.string.tf_desc_extractimages
+    Tool.AddText -> R.string.tf_desc_addtext
+    Tool.ConvertImage -> R.string.tf_desc_convertimage
+    Tool.Crop -> R.string.tf_desc_crop
+    Tool.SplitModes -> R.string.tf_desc_splitmodes
+    Tool.InsertPages -> R.string.tf_desc_insertpages
+    Tool.DuplicatePage -> R.string.tf_desc_duplicatepage
+    Tool.NUp -> R.string.tf_desc_nup
+    Tool.Sanitize -> R.string.tf_desc_sanitize
+    Tool.Permissions -> R.string.tf_desc_permissions
+    Tool.TextToPdf -> R.string.tf_desc_texttopdf
+    Tool.CompressImage -> R.string.tf_desc_compressimage
+    Tool.ResizeImage -> R.string.tf_desc_resizeimage
+    Tool.RotateCropImage -> R.string.tf_desc_rotatecropimage
+    Tool.PdfToLongImage -> R.string.tf_desc_pdftolongimage
+    Tool.Annotate -> R.string.tf_desc_annotate
+    Tool.AddImage -> R.string.tf_desc_addimage
+    Tool.Shapes -> R.string.tf_desc_shapes
+    Tool.Stamp -> R.string.tf_desc_stamp
+    Tool.ReplaceText -> R.string.tf_desc_replacetext
+    Tool.FillForm -> R.string.tf_desc_fillform
+    Tool.FlattenAnnots -> R.string.tf_desc_flattenannots
+    Tool.Redact -> R.string.tf_desc_redact
+    Tool.WordToPdf -> R.string.tf_desc_wordtopdf
+    Tool.ExcelToPdf -> R.string.tf_desc_exceltopdf
+    Tool.PptToPdf -> R.string.tf_desc_ppttopdf
+    Tool.PdfToWord -> R.string.tf_desc_pdftoword
+    Tool.PdfToExcel -> R.string.tf_desc_pdftoexcel
+    Tool.PdfToPpt -> R.string.tf_desc_pdftoppt
+    Tool.QrScan -> R.string.tf_desc_qrscan
+    Tool.Scan -> R.string.tf_desc_scan
+    Tool.Camera -> R.string.tf_desc_camera
     else -> R.string.tf_desc_generic
 }
 
@@ -139,7 +180,7 @@ fun ErrorSheet(message: String, onRetry: () -> Unit, onDismiss: () -> Unit) = Pd
 }
 
 @Composable
-fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) = PdfxSheet(onDismiss, stringResource(R.string.ui_done)) {
+fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit, onCloud: (() -> Unit)? = null) = PdfxSheet(onDismiss, stringResource(R.string.ui_done)) {
     val first = results.first()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Thumb(first, 72.dp)
@@ -156,6 +197,7 @@ fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onS
     Spacer(Modifier.height(12.dp))
     if (onOpen != null) PrimaryButton(stringResource(R.string.ui_open), { onDismiss(); onOpen() })
     Spacer(Modifier.height(4.dp))
+    if (onCloud != null) OutlinedButton(onCloud, Modifier.fillMaxWidth()) { Text(stringResource(R.string.cl_save_to)) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onShare, Modifier.weight(1f)) { Text(stringResource(R.string.ui_share)) }
         OutlinedButton(onSave, Modifier.weight(1f)) { Text(stringResource(if (results.size > 1) R.string.ui_save_zip else R.string.ui_save_to)) }
