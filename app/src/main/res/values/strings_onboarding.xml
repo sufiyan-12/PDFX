@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ob_a_title">All-in-One PDF Toolkit</string>
+    <string name="ob_a_body">Scan, convert, edit, merge, split and more. Everything you need for PDFs in one app.</string>
+    <string name="ob_b_title">Powerful Tools for Every Need</string>
+    <string name="ob_b_body">Do more with your PDFs, from scanning and converting to editing and organizing.</string>
+    <string name="ob_c_title">Private &amp; Secure</string>
+    <string name="ob_c_body">Your files are processed on this device and never leave it. Signing in and cloud storage are optional.</string>
+    <string name="ob_d_title">Get More with Pro</string>
+    <string name="ob_d_body">Unlock all tools, remove ads, use OCR and redaction, and get the best PDF experience.</string>
+    <string name="ob_tile_scan">Scan</string>
+    <string name="ob_tile_convert">Convert</string>
+    <string name="ob_tile_edit">Edit</string>
+    <string name="ob_tile_merge">Merge</string>
+    <string name="ob_tile_compress">Compress</string>
+    <string name="ob_tile_more">More</string>
+    <string name="ob_chk_offline">Works offline</string>
+    <string name="ob_chk_noaccount">No account needed</string>
+    <string name="ob_chk_private">Your files stay private</string>
+    <string name="ob_pro_title">Go PDFX Pro</string>
+    <string name="ob_pro_1">No ads, no distractions</string>
+    <string name="ob_pro_2">Searchable (OCR) PDFs</string>
+    <string name="ob_pro_3">Redact and sanitize sensitive info</string>
+    <string name="ob_pro_4">All premium tools unlocked</string>
+    <string name="ob_see_pro">See Pro plans</string>
+</resources>

@@ -55,10 +55,10 @@
     <string name="settings_name_example">Example: %1$s</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared</string>
-    <string name="privacy_line">Everything stays on your phone.</string>
+    <string name="privacy_line">Your files are processed on your phone.</string>
 
-    <string name="ob1_title">Everything stays on your phone</string>
-    <string name="ob1_body">No account, no upload. Your documents are processed on this device only.</string>
+    <string name="ob1_title">Processed on your phone</string>
+    <string name="ob1_body">Your documents are processed on this device. Signing in and cloud storage are optional.</string>
     <string name="ob2_title">Every PDF tool in one place</string>
     <string name="ob2_body">Merge, split, compress, sign, lock and more in two taps.</string>
     <string name="ob3_title">Scan and search</string>
@@ -66,4 +66,5 @@
     <string name="ob_next">Next</string>
     <string name="ob_skip">Skip</string>
     <string name="ob_start">Get started</string>
+    <string name="lib_just_now">Just now</string>
 </resources>

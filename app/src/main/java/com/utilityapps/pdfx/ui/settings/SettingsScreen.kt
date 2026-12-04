@@ -26,14 +26,20 @@ import androidx.compose.ui.unit.dp
 import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.data.DEFAULT_NAME_PATTERN
 import com.utilityapps.pdfx.data.formatFileName
+import com.utilityapps.pdfx.ui.auth.AccountSheet
+import com.utilityapps.pdfx.ui.auth.ProfileRow
 import com.utilityapps.pdfx.ui.components.*
 import com.utilityapps.pdfx.ui.theme.PdfxTheme
+import com.utilityapps.pdfx.ui.pro.Gold
+import com.utilityapps.pdfx.ui.pro.LocalPro
+import com.utilityapps.pdfx.ui.pro.ProChip
+import com.utilityapps.pdfx.ui.pro.ProStore
 import com.utilityapps.pdfx.ui.theme.colors
 
 private fun clearCache(c: Context) = c.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
 private fun cacheSize(c: Context) = c.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-private enum class SRow { THEME, PAGE, DPI, COMPRESSION, PATTERN, CACHE, PRIVACY, ABOUT, PRO }
+private enum class SRow { THEME, PAGE, DPI, COMPRESSION, PATTERN, CACHE, PRIVACY, ABOUT, PRO, ACCOUNT }
 
 private fun themeName(m: ThemeMode) = when (m) {
     ThemeMode.SYSTEM -> R.string.fs_theme_system; ThemeMode.LIGHT -> R.string.fs_theme_light; ThemeMode.DARK -> R.string.fs_theme_dark
@@ -65,14 +71,19 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 30.dp + NAV_SPACE), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
-        Row(Modifier.cardEntrance(0).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PdfxTheme.colors.hero).clickable { open = SRow.PRO }.padding(16.dp),
+        val pro = LocalPro.current
+        val onBanner = if (pro) Gold.Ink else Color.White
+        ProfileRow({ open = SRow.ACCOUNT })
+        Row(Modifier.cardEntrance(0).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (pro) Gold.gradient else PdfxTheme.colors.hero).clickable { ProStore.showDialog() }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(painterResource(R.drawable.ic_fs_crown), null, Modifier.size(32.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.ic_fs_crown), null, Modifier.size(32.dp), tint = onBanner)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.fs_pro), color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.fs_pro_sub), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.fs_pro), color = onBanner, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(stringResource(if (pro) R.string.pro_active else R.string.fs_pro_sub), color = onBanner.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = Color.White)
+            if (pro) ProChip() else Icon(painterResource(R.drawable.ic_fs_chevron), null, tint = onBanner)
         }
         Card(Modifier.cardEntrance(1), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), shape = RoundedCornerShape(20.dp)) {
             row(R.drawable.ic_fs_palette, R.string.fs_appearance, stringResource(themeName(s.theme)), SRow.THEME)
@@ -90,6 +101,11 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
             row(R.drawable.ic_folder, R.string.fs_storage, cache, SRow.CACHE)
             row(R.drawable.ic_lock, R.string.fs_privacy, null, SRow.PRIVACY)
             row(R.drawable.ic_info, R.string.fs_about, "v$version", SRow.ABOUT)
+            if (ProStore.showDebugToggle) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(painterResource(R.drawable.ic_fs_crown), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.pro_debug_toggle_sub), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(ProStore.debugFake, ProStore::setDebugFake)
+            }
         }
     }
 
@@ -128,10 +144,24 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
             { clearCache(ctx); cacheVersion++ }, close, danger = true)
         SRow.PRIVACY -> PdfxSheet(close, stringResource(R.string.fs_privacy)) { Text(stringResource(R.string.fs_offline_line)) }
         SRow.ABOUT -> PdfxSheet(close, stringResource(R.string.app_name)) {
-            Text(stringResource(R.string.fs_version, version), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            var taps by remember { mutableIntStateOf(0) }
+            var code by remember { mutableStateOf("") }
+            var bad by remember { mutableStateOf(false) }
+            Text(stringResource(R.string.fs_version, version), Modifier.clickable { taps++ }, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.fs_offline_line), Modifier.padding(top = 8.dp))
+            if (taps >= 7) { // hidden reviewer unlock, see ProConfig.REVIEW_CODE_SHA256
+                Spacer(Modifier.height(12.dp))
+                if (ProStore.isPro) Text(stringResource(R.string.review_unlocked))
+                else {
+                    OutlinedTextField(code, { code = it; bad = false }, Modifier.fillMaxWidth(), singleLine = true, isError = bad,
+                        label = { Text(stringResource(R.string.review_code)) })
+                    Spacer(Modifier.height(8.dp))
+                    PrimaryButton(stringResource(R.string.review_unlock), { bad = !ProStore.redeemReviewCode(code) })
+                }
+            }
         }
         SRow.PRO -> PdfxSheet(close, stringResource(R.string.fs_pro)) { Text(stringResource(R.string.fs_pro_sub)) } // UI only, no billing
+        SRow.ACCOUNT -> AccountSheet(close)
         null -> {}
     }
 }
