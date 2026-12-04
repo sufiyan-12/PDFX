@@ -6,8 +6,8 @@
     </style>
 
     <style name="Theme.PDFX.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#00767F</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenBackground">#FFF4F7</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.PDFX</item>
     </style>
 </resources>

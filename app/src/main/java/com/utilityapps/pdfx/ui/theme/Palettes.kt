@@ -17,10 +17,10 @@ data class PdfxColors(
 
 private fun c(v: Long) = Color(v)
 
-// Brand teal: deep teal #008993 is the readable primary (white text passes), bright #00C7A2 is the accent (camera button, success), ice #A5D5D9 only for selection.
-private val TealLight = PdfxColors(false, c(0xFF008993), Color.White, c(0xFF006B75), c(0xFF008993), c(0xFFF9F9F9), Color.White, c(0xFFE6F3F4), c(0xFF0E2326), c(0xFF52686B), c(0xFFDCE8E9), accent = c(0xFF00C7A2))
-private val TealDark = PdfxColors(true, c(0xFF00C7A2), c(0xFF00382E), c(0xFF04282C), c(0xFF006B75), c(0xFF0A1516), c(0xFF11201F), c(0xFF1A2E2F), c(0xFFE3F0F0), c(0xFF9DB5B6), c(0xFF29403F))
-private val Black = TealDark.copy(heroStart = c(0xFF021A1D), heroEnd = c(0xFF00424A), background = Color.Black, surface = c(0xFF0A0A0A), surfaceVariant = c(0xFF171717), outline = c(0xFF262626))
+// Brand palette: PDF red #C62828 on light grey, red-to-magenta hero gradient; lighter red #EF5350 is the dark primary.
+private val TealLight = PdfxColors(false, c(0xFFC62828), Color.White, c(0xFFC62828), c(0xFFB0197A), c(0xFFF5F5F5), Color.White, c(0xFFE8E8E8), c(0xFF212121), c(0xFF666666), c(0xFFDCDCDC), accent = c(0xFFB0197A))
+private val TealDark = PdfxColors(true, c(0xFFEF5350), c(0xFF3B0A0A), c(0xFF8E1B1B), c(0xFF8A1665), c(0xFF141414), c(0xFF1C1C1E), c(0xFF262628), c(0xFFEEEEEE), c(0xFFA0A0A5), c(0xFF38383B), accent = c(0xFFE0409A))
+private val Black = TealDark.copy(heroStart = c(0xFF8E1B1B), heroEnd = c(0xFF8A1665), background = Color.Black, surface = c(0xFF0A0A0A), surfaceVariant = c(0xFF171717), outline = c(0xFF262626))
 private val Purple = PdfxColors(false, c(0xFF6C4DE0), Color.White, c(0xFF4B2FB8), c(0xFF8B6CF0), c(0xFFF7F4FF), Color.White, c(0xFFEBE5FB), c(0xFF1D1633), c(0xFF5D5675), c(0xFFDDD5F3))
 private val Coral = PdfxColors(false, c(0xFFF2573F), Color.White, c(0xFFD9412C), c(0xFFFF8A65), c(0xFFFFF6F3), Color.White, c(0xFFFCE4DE), c(0xFF2B1511), c(0xFF7A5148), c(0xFFF3D5CD))
 private val Ocean = PdfxColors(true, c(0xFF4FA3FF), c(0xFF002B52), c(0xFF0A2540), c(0xFF145DA0), c(0xFF0A1622), c(0xFF112233), c(0xFF1A3047), c(0xFFE6EEF7), c(0xFF9AB0C6), c(0xFF243C55))
