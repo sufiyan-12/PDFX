@@ -310,10 +310,19 @@ object PdfEngine {
     /** Parse + rewrite: PdfBox rebuilds a broken xref table on load, so this fixes many "damaged" files. */
     fun repair(input: File, output: File) { load(input).use { it.save(output) } }
 
-    /** Blank [title]/[author] clear those fields; XMP metadata is always dropped. */
+    /** Current (title, author), blank when unset. */
+    fun metadata(input: File): Pair<String, String> = load(input).use { it.documentInformation.let { i -> i.title.orEmpty() to i.author.orEmpty() } }
+
+    /** Blank [title]/[author] keep the existing value; at least one must be given. XMP metadata is always dropped. */
     fun setMetadata(input: File, output: File, title: String, author: String) {
+        require(title.isNotBlank() || author.isNotBlank()) { str(com.utilityapps.pdfx.R.string.ui_err_meta_empty) }
         load(input).use { doc ->
-            doc.documentInformation = PDDocumentInformation().apply { this.title = title.ifBlank { null }; this.author = author.ifBlank { null } }
+            val old = doc.documentInformation
+            doc.documentInformation = PDDocumentInformation().apply {
+                this.title = title.trim().ifBlank { old.title }; this.author = author.trim().ifBlank { old.author }
+                subject = old.subject; keywords = old.keywords; creator = old.creator; producer = old.producer; creationDate = old.creationDate
+                modificationDate = java.util.Calendar.getInstance()
+            }
             doc.documentCatalog.metadata = null
             doc.save(output)
         }

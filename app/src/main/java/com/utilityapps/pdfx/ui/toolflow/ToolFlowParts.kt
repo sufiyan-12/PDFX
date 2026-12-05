@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -101,7 +103,7 @@ fun toolDescription(tool: Tool): Int = when (tool) {
 @Composable
 fun ToolHeader(tool: Tool) = Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     IconTile(defaultToolItem(tool.name, "").icon, PdfxTheme.colors.primary, size = 88.dp)
-    Text(stringResource(toolDescription(tool)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(toolDescription(tool)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
 
 @Composable
@@ -110,27 +112,23 @@ fun Thumb(f: File, size: Dp = 56.dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(10.dp))) { bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }
 
+/** Rounded file row: drag grip (when [handle] is given), optional thumbnail, name + size, round remove button. */
 @Composable
-private fun SmallIcon(icon: Int, desc: String, rotate: Float, onClick: () -> Unit) =
-    IconButton(onClick, Modifier.size(32.dp)) { Icon(painterResource(icon), desc, Modifier.size(18.dp).rotate(rotate)) }
-
-/** Rounded file row: drag-handle look, optional thumbnail, name + size, reorder arrows, remove. */
-@Composable
-fun FileCard(file: File, title: String, thumb: Boolean, reorder: Boolean, onUp: () -> Unit, onDown: () -> Unit, onRemove: () -> Unit, onOpen: (() -> Unit)? = null, extra: @Composable () -> Unit = {}) {
+fun FileCard(file: File, title: String, thumb: Boolean, handle: Modifier?, onRemove: () -> Unit, onOpen: (() -> Unit)? = null, extra: @Composable () -> Unit = {}) {
     Surface(Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onOpen) else Modifier), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (reorder) Icon(painterResource(R.drawable.ic_tf_drag_handle), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (handle != null) Icon(painterResource(R.drawable.ic_tf_drag_handle), stringResource(R.string.v2_drag_reorder), handle.size(32.dp).padding(4.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             if (thumb) Thumb(file) else IconTile(R.drawable.ic_document, PdfxTheme.colors.danger, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
                 Text(formatSize(file.length()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             extra()
-            if (reorder) {
-                SmallIcon(R.drawable.ic_tf_arrow_back, stringResource(R.string.tf_move_up), 90f, onUp)
-                SmallIcon(R.drawable.ic_tf_arrow_back, stringResource(R.string.tf_move_down), -90f, onDown)
+            IconButton(onRemove, Modifier.size(40.dp)) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_tf_close), stringResource(R.string.ui_remove), Modifier.size(16.dp))
+                }
             }
-            SmallIcon(R.drawable.ic_tf_close, stringResource(R.string.ui_remove), 0f, onRemove)
         }
     }
 }
@@ -180,7 +178,7 @@ fun ErrorSheet(message: String, onRetry: () -> Unit, onDismiss: () -> Unit) = Pd
 }
 
 @Composable
-fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit, onCloud: (() -> Unit)? = null) = PdfxSheet(onDismiss, stringResource(R.string.ui_done)) {
+fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit, onCloud: (() -> Unit)? = null, onSaveAs: (() -> Unit)? = null) = PdfxSheet(onDismiss, stringResource(R.string.ui_done)) {
     val first = results.first()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Thumb(first, 72.dp)
@@ -188,6 +186,7 @@ fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onS
             if (original != null) {
                 val before = original.length(); val after = first.length()
                 if (before > 0 && after < before) Text(stringResource(R.string.tf_reduction, ((before - after) * 100 / before).toInt()), style = MaterialTheme.typography.titleMedium, color = PdfxTheme.colors.primary)
+                else Text(stringResource(R.string.v2_already_small), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.ui_before_after, formatSize(before), formatSize(after)), style = MaterialTheme.typography.bodySmall)
             }
             results.take(5).forEach { Text("${it.name} · ${formatSize(it.length())}", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) }
@@ -200,6 +199,7 @@ fun ResultSheet(results: List<File>, original: File?, onOpen: (() -> Unit)?, onS
     if (onCloud != null) OutlinedButton(onCloud, Modifier.fillMaxWidth()) { Text(stringResource(R.string.cl_save_to)) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onShare, Modifier.weight(1f)) { Text(stringResource(R.string.ui_share)) }
-        OutlinedButton(onSave, Modifier.weight(1f)) { Text(stringResource(if (results.size > 1) R.string.ui_save_zip else R.string.ui_save_to)) }
+        OutlinedButton(onSave, Modifier.weight(1f)) { Text(stringResource(if (onSaveAs != null && android.os.Build.VERSION.SDK_INT >= 29) R.string.v2_save_downloads else if (results.size > 1) R.string.ui_save_zip else R.string.ui_save_to)) }
     }
+    if (onSaveAs != null && android.os.Build.VERSION.SDK_INT >= 29) TextButton(onSaveAs, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(if (results.size > 1) R.string.ui_save_zip else R.string.v2_save_as)) }
 }

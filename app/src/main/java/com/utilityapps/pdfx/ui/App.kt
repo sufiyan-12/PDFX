@@ -219,7 +219,7 @@ private fun AppContent(screen: Screen, onScreen: (Screen) -> Unit) {
                         }
                         ViewerScreen(top.uri, lastPageStore = remember { SharedPrefsLastPageStore(ctx) }) { onScreen(Screen.Home) }
                     }
-                    is Screen.ToolRun -> ToolScreen(top.tool, top.uris, { onScreen(Screen.Home) }, variant = top.variant) { onScreen(Screen.Viewer(it)) }
+                    is Screen.ToolRun -> key(top) { ToolScreen(top.tool, top.uris, { onScreen(Screen.Home) }, variant = top.variant) { onScreen(Screen.Viewer(it)) } } // fresh state per tool run (a share can replace an open tool)
                 }
             }
         }

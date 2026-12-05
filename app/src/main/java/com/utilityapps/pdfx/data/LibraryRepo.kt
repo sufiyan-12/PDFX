@@ -20,7 +20,8 @@ data class LibFile(
 )
 
 enum class LibSort(val sql: String) {
-    DATE("opened DESC, modified DESC"), NAME("name COLLATE NOCASE ASC"), SIZE("size DESC")
+    DATE("opened DESC, modified DESC"), OLDEST("opened ASC, modified ASC"), MODIFIED("modified DESC"),
+    NAME("name COLLATE NOCASE ASC"), NAME_DESC("name COLLATE NOCASE DESC"), SIZE("size DESC"), SIZE_ASC("size ASC")
 }
 
 /** FTS4 MATCH expression: every word becomes a prefix term; null if nothing searchable. */

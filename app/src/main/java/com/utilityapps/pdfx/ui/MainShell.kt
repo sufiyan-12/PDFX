@@ -99,7 +99,7 @@ fun MainShell(
         Box(Modifier.fillMaxSize().nestedScroll(hider)) {
             val m = Modifier.padding(pad)
             // Tabs stay composed once visited (and are pre-warmed one by one), so switching only measures and draws.
-            KeepAlive(0, tab, from, loaded) { HomeScreen(tools, recents, onTool, onOpenFile, m, repo = repo, onChanged = { version++ }) }
+            KeepAlive(0, tab, from, loaded) { HomeScreen(tools, recents, onTool, onOpenFile, m, repo = repo, onChanged = { version++ }, onCloud = onCloud) }
             KeepAlive(1, tab, from, loaded) { LibraryScreen(repo, onOpenFile, m.padding(bottom = NAV_SPACE), onScan = { onTool("Scan") }, onImagesToPdf = { onTool("ImagesToPdf") }, onCloud = onCloud) }
             KeepAlive(3, tab, from, loaded) { ToolsScreen(tools, onTool, m) }
             KeepAlive(4, tab, from, loaded) { SettingsScreen(settings, m) }

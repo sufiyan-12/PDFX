@@ -44,6 +44,26 @@ fun Context.copyTo(file: File, dest: Uri) {
     out.use { o -> file.inputStream().use { it.copyTo(o) } }
 }
 
+fun mimeOf(f: File): String = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
+
+/** Copies each file into Download/PDFX (MediaStore, API 29+). Returns the folder shown to the user. */
+fun Context.saveToDownloads(files: List<File>): String {
+    for (f in files) {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.name)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeOf(f))
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/PDFX")
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = checkNotNull(contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) { "Can't write file" }
+        try {
+            copyTo(f, uri)
+            contentResolver.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
+    }
+    return "Download/PDFX"
+}
+
 fun zip(files: List<File>, dest: File): File = dest.also {
     ZipOutputStream(it.outputStream()).use { z ->
         files.forEach { f ->

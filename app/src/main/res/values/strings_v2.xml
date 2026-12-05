@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_err_meta_empty">Enter a title or an author.</string>
+
+    <!-- Tool screen -->
+    <string name="v2_about_tool">About this tool</string>
+    <string name="v2_drag_reorder">Drag to reorder</string>
+    <string name="v2_drag_hint">Drag ⠿ (or long-press a file) to change the order.</string>
+    <string name="v2_organize_hint">Long-press a page and drag it to a new place.</string>
+    <string name="v2_already_small">Already well compressed: no smaller version was possible.</string>
+    <string name="v2_save_downloads">Download</string>
+    <string name="v2_save_as">Save as…</string>
+    <plurals name="v2_saved_to">
+        <item quantity="one">Saved to %2$s</item>
+        <item quantity="other">%1$d files saved to %2$s</item>
+    </plurals>
+    <plurals name="v2_replaced">
+        <item quantity="one">Replaced %d match</item>
+        <item quantity="other">Replaced %d matches</item>
+    </plurals>
+    <string name="v2_invalid_title">Check your input</string>
+
+    <!-- Option titles -->
+    <string name="v2_split_ranges">Split ranges</string>
+    <string name="v2_pages_to_remove">Pages to remove</string>
+    <string name="v2_pages_to_extract">Pages to extract</string>
+    <string name="v2_restrictions">Restrictions</string>
+    <string name="v2_rotation">Rotation</string>
+    <string name="v2_page_size">Page size</string>
+    <string name="v2_crop_area">Crop area</string>
+    <string name="v2_remove_items">What to remove</string>
+    <string name="v2_find_replace">Find and replace</string>
+    <string name="v2_output_size">Output size</string>
+    <string name="v2_format">Format</string>
+    <string name="v2_watermark_text">Watermark text</string>
+    <string name="v2_text_position">Text and position</string>
+    <string name="v2_doc_info">Title and author</string>
+    <string name="v2_layout">Pages per sheet</string>
+    <string name="v2_split_how">How to split</string>
+    <string name="v2_image_quality">Image quality</string>
+
+    <!-- Pages -->
+    <string name="v2_doc_pages">This PDF has %1$d pages.</string>
+    <string name="v2_pages">Pages</string>
+    <string name="v2_pages_hint">e.g. 1-3, 5, 8-10</string>
+    <string name="v2_pages_help">Use commas for single pages and a dash for a range.</string>
+    <string name="v2_pages_range">pages %1$d–%2$d</string>
+    <string name="v2_page_only">page %1$d only</string>
+    <string name="v2_split_files">One file each: %1$s</string>
+    <string name="v2_page_n_of">Page %1$s of %2$d</string>
+    <string name="v2_page_between">Between 1 and %1$d</string>
+    <string name="v2_err_pages_empty">Enter the pages, for example 1-3, 5.</string>
+    <string name="v2_err_pages_invalid">That page selection isn\'t valid. Use numbers from 1 to %1$d, like 1-3, 5.</string>
+    <string name="v2_err_page_number">Enter a page number from 1 to %1$d.</string>
+    <string name="v2_preset_each">Every page</string>
+    <string name="v2_preset_half">In half</string>
+    <string name="v2_preset_first">First page</string>
+    <string name="v2_preset_last">Last page</string>
+    <string name="v2_preset_odd">Odd pages</string>
+    <string name="v2_preset_even">Even pages</string>
+
+    <!-- Crop -->
+    <string name="v2_crop_hint">Drag the edges or corners to choose what to keep. Every page is cropped the same way.</string>
+    <string name="v2_crop_values">Left %1$d%% · Top %2$d%% · Right %3$d%% · Bottom %4$d%%</string>
+    <string name="v2_reset">Reset</string>
+    <string name="v2_err_crop_none">Drag the frame in to choose an area to keep.</string>
+
+    <!-- Permissions / sanitize -->
+    <string name="v2_print">Print</string>
+    <string name="v2_copy">Copy</string>
+    <string name="v2_edit">Edit</string>
+    <string name="v2_san_meta">metadata</string>
+    <string name="v2_san_meta_row">Remove metadata (title, author, app)</string>
+    <string name="v2_san_js">scripts</string>
+    <string name="v2_san_files">attachments</string>
+    <string name="v2_san_links">links</string>
+    <string name="v2_san_comments">comments</string>
+    <string name="v2_san_fields">form fields</string>
+    <string name="v2_err_pick_one">Turn on at least one item to remove.</string>
+    <string name="v2_show_password">Show password</string>
+    <string name="v2_hide_password">Hide password</string>
+
+    <!-- Replace text -->
+    <string name="v2_find_text">Find (existing text)</string>
+    <string name="v2_replace_with">Replace with (new text)</string>
+    <string name="v2_replace_note">Every match on every page is covered and the new text is written in its place.</string>
+    <string name="v2_err_find_empty">Enter the text to find.</string>
+    <string name="v2_err_not_found">“%1$s” was not found in this PDF.</string>
+
+    <!-- Resize image -->
+    <string name="v2_aspect_ratio">Aspect ratio</string>
+    <string name="v2_original">Original</string>
+    <string name="v2_width">Width (px)</string>
+    <string name="v2_longest_side_label">Longest side (px)</string>
+    <string name="v2_longest_side">Longest side %1$d px</string>
+    <string name="v2_keep_ratio">Height follows the image\'s own shape.</string>
+    <string name="v2_result_size">Result: %1$d × %2$d px (centre-cropped to fit)</string>
+
+    <!-- Tool info -->
+    <string name="v2_how_to">How to use</string>
+    <string name="v2_step_pick_pdf">Choose a PDF.</string>
+    <string name="v2_step_pick_pdfs">Add two or more PDFs and drag them into order.</string>
+    <string name="v2_step_pick_images">Add your images.</string>
+    <string name="v2_step_pick_doc">Choose the document.</string>
+    <string name="v2_step_camera">Capture pages with the camera.</string>
+    <string name="v2_step_code">Point the camera at the code.</string>
+    <string name="v2_step_options">Tap the options card to set it up.</string>
+    <string name="v2_step_edit">Make your changes on the page.</string>
+    <string name="v2_step_run">Tap “%1$s”, then open, share or save the result.</string>
+    <string name="v2_note_compress">Photos and scans shrink the most. Text-only PDFs are usually already small; if no smaller file is possible you get the original back.</string>
+    <string name="v2_note_flatten">Turns every page into a picture, so forms, comments and layers are locked in. Text can no longer be selected or searched.</string>
+    <string name="v2_note_flattenannots">Bakes comments, highlights and drawings into the page so they can\'t be moved or deleted. Text stays selectable; links and form fields stay.</string>
+    <string name="v2_note_grayscale">Pages are re-drawn in shades of grey, so text can no longer be selected.</string>
+    <string name="v2_note_repair">Rebuilds a damaged file\'s structure. It can fix files that won\'t open, but can\'t bring back content that is missing.</string>
+    <string name="v2_note_sanitize">Removes hidden or risky parts before you share: scripts, attached files, links, comments and form fields. Choose which ones.</string>
+    <string name="v2_note_permissions">The PDF opens without a password, but printing, copying and editing are limited. Some apps ignore these limits; use Lock for real protection.</string>
+    <string name="v2_note_lock">Anyone opening the file will need this password. Keep it safe: it can\'t be recovered.</string>
+    <string name="v2_note_replacetext">The old text is covered, not deleted: use Redact to remove sensitive text for good.</string>
+    <string name="v2_note_crop">Drag the frame on the first page; the same margins are trimmed from every page.</string>
+    <string name="v2_note_redact">Redacted text is removed from the file, not just hidden.</string>
+    <string name="v2_note_metadata">Leave a field blank to keep its current value.</string>
+    <string name="v2_note_split">Each range becomes its own PDF, e.g. 1-3, 4-6 gives two files.</string>
+    <string name="v2_note_organize">Long-press and drag pages to reorder; rotate or delete them with the buttons.</string>
+    <!-- Editors -->
+    <string name="v2_page_x_of_y">%1$d / %2$d</string>
+    <string name="v2_zoom_in">Zoom in</string>
+    <string name="v2_zoom_out">Zoom out</string>
+    <string name="v2_hint_highlight">Drag across text to highlight it.</string>
+    <string name="v2_hint_underline">Drag across text to underline it.</string>
+    <string name="v2_hint_strike">Drag across text to strike it out.</string>
+    <string name="v2_hint_pen">Draw freely with your finger.</string>
+    <string name="v2_hint_marker">Draw a thick, see-through marker line.</string>
+    <string name="v2_hint_eraser">Eraser: tap or drag over a mark to remove it.</string>
+    <string name="v2_hint_note">Note: tap the page where the note should go.</string>
+    <string name="v2_place_hint_new">Tap the page to place it, or drag to draw its box. Pinch or use +/− to zoom.</string>
+    <string name="v2_place_hint_edit">Drag to move · pull the side bars or corners to resize · turn with the round knob.</string>
+    <string name="v2_flatten_short">Make permanent</string>
+    <string name="v2_every_page">Every page</string>
+    <string name="v2_use_signature">Use signature</string>
+    <string name="v2_shape_rect">Rectangle</string>
+    <string name="v2_shape_ellipse">Ellipse</string>
+    <string name="v2_shape_line">Line</string>
+    <string name="v2_shape_arrow">Arrow</string>
+    <!-- Files / home -->
+    <string name="v2_err_share">Couldn\'t share this file. Open it and share from the viewer instead.</string>
+    <string name="v2_sort_recent">Recently opened</string>
+    <string name="v2_sort_oldest">Opened longest ago</string>
+    <string name="v2_sort_modified">Last modified</string>
+    <string name="v2_sort_name_az">Name (A–Z)</string>
+    <string name="v2_sort_name_za">Name (Z–A)</string>
+    <string name="v2_sort_largest">Size (largest first)</string>
+    <string name="v2_sort_smallest">Size (smallest first)</string>
+    <string name="v2_cloud_card_title">Cloud storage</string>
+    <string name="v2_cloud_card_sub">Open and save PDFs in Google Drive, Dropbox and OneDrive</string>
+</resources>

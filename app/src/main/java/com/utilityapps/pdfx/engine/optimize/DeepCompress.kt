@@ -3,6 +3,7 @@ package com.utilityapps.pdfx.engine.optimize
 import android.graphics.Bitmap
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
@@ -14,21 +15,41 @@ import com.utilityapps.pdfx.engine.organize.openPdf
 import java.io.File
 import java.security.MessageDigest
 
-/** Same contract as PdfEngine.compress, but also reaches images in form XObjects and annotation appearances, keeps soft masks, and stores identical images once. */
+/**
+ * Same contract as PdfEngine.compress, but also reaches images in form XObjects and annotation appearances, keeps soft masks,
+ * stores identical images once, deflates unfiltered streams and drops thumbnails/XMP. The output is never bigger than the input.
+ */
 fun compressDeep(input: File, output: File, level: PdfEngine.Level, targetBytes: Long?) {
-    if (targetBytes == null) return compressDeepOnce(input, output, level.dpi, level.quality)
-    for ((dpi, q) in listOf(150 to 0.7f, 120 to 0.5f, 96 to 0.35f, 72 to 0.25f, 60 to 0.15f)) {
+    if (targetBytes == null) compressDeepOnce(input, output, level.dpi, level.quality)
+    else for ((dpi, q) in listOf(150 to 0.7f, 120 to 0.5f, 96 to 0.35f, 72 to 0.25f, 60 to 0.15f)) {
         compressDeepOnce(input, output, dpi, q)
-        if (output.length() <= targetBytes) return
+        if (output.length() <= targetBytes) break
     }
+    if (output.length() >= input.length()) input.copyTo(output, overwrite = true) // already optimal: hand back the original bytes
 }
 
 // shortcut: unused resources are not dropped; add a content-stream scan if size still matters.
 fun compressDeepOnce(input: File, output: File, dpi: Int, quality: Float) {
     openPdf(input).use { doc ->
         val w = Walker(doc, dpi, quality)
-        for (page in doc.pages) w.page(page)
+        for (page in doc.pages) {
+            w.page(page)
+            page.cosObject.removeItem(COSName.THUMB); page.cosObject.removeItem(COSName.PIECE_INFO)
+        }
+        doc.documentCatalog.metadata = null
+        deflateRaw(doc)
         doc.save(output)
+    }
+}
+
+/** Re-stores every stream that has no filter with Flate (text-only PDFs from some generators are stored raw). */
+private fun deflateRaw(doc: PDDocument) {
+    for (o in doc.document.objects) {
+        val s = o.`object` as? COSStream ?: continue
+        if (s.filters != null || s.getCOSName(COSName.TYPE) in setOf(COSName.XREF, COSName.OBJ_STM, COSName.METADATA)) continue
+        val raw = s.createRawInputStream().use { it.readBytes() }
+        if (raw.size < 64) continue
+        s.createOutputStream(COSName.FLATE_DECODE).use { it.write(raw) }
     }
 }
 

@@ -63,6 +63,9 @@ class MainActivity : ComponentActivity() {
             else -> return
         }
         if (uris.isEmpty()) return
+        // Debug builds only: `-e debug_tool Split` opens that tool on the given file (device testing from adb).
+        val debugTool = i.getStringExtra("debug_tool")?.takeIf { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+        if (debugTool != null) { screen = Screen.ToolRun(Tool.valueOf(debugTool), uris); return }
         screen = if (i.type?.startsWith("image/") == true) Screen.ToolRun(Tool.ImagesToPdf, uris) else Screen.Viewer(uris.first())
     }
 

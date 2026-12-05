@@ -56,9 +56,7 @@ fun LibraryScreen(
     onScan: (() -> Unit)? = null, onImagesToPdf: (() -> Unit)? = null, onCloud: (() -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
-    var searching by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(Tab.RECENT) }
-    var sort by remember { mutableStateOf(LibSort.DATE) }
     var folder by remember { mutableStateOf<String?>(null) }
     var version by remember { mutableIntStateOf(0) }
     var files by remember { mutableStateOf(emptyList<LibFile>()) }
@@ -67,6 +65,7 @@ fun LibraryScreen(
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("library", Context.MODE_PRIVATE) }
     var grid by remember { mutableStateOf(prefs.getBoolean("grid", false)) }
+    var sort by remember { mutableStateOf(runCatching { LibSort.valueOf(prefs.getString("sort", null)!!) }.getOrDefault(LibSort.DATE)) }
     var sortSheet by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -89,22 +88,20 @@ fun LibraryScreen(
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.fs_files), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                 onCloud?.let { IconButton(it) { Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.cl_title)) } }
-                IconButton({ searching = !searching; if (!searching) query = "" }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.fs_search)) }
                 IconButton({ grid = !grid; prefs.edit().putBoolean("grid", grid).apply() }) {
                     Icon(painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_view_grid), stringResource(if (grid) R.string.fs_view_list else R.string.fs_view_grid))
                 }
                 IconButton({ sortSheet = true }) { Icon(painterResource(R.drawable.ic_fs_tune), stringResource(R.string.fs_sort_by)) }
             }
-            if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text(stringResource(R.string.library_search)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) })
-            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.utilityapps.pdfx.ui.home.ToolSearchField(query, { query = it }, Modifier.padding(top = 4.dp), placeholder = R.string.library_search,
+                trailing = if (query.isNotEmpty()) ({ IconButton({ query = "" }) { Icon(painterResource(R.drawable.ic_sv_close), stringResource(R.string.cd_close)) } }) else null)
+            Row(Modifier.padding(top = 6.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Tab.entries.forEach {
-                    FilterChip(tab == it, { tab = it }, { Text(stringResource(when (it) { Tab.RECENT -> R.string.fs_tab_recent; Tab.ALL -> R.string.fs_tab_all; Tab.FAV -> R.string.fs_tab_fav })) },
-                        Modifier.heightIn(min = 48.dp), shape = CircleShape)
+                    FilterChip(tab == it, { tab = it }, { Text(stringResource(when (it) { Tab.RECENT -> R.string.fs_tab_recent; Tab.ALL -> R.string.fs_tab_all; Tab.FAV -> R.string.fs_tab_fav })) }, shape = CircleShape)
                 }
             }
-            if (tab == Tab.ALL && folders.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(folders) { f -> FilterChip(folder == f, { folder = if (folder == f) null else f }, { Text(f) }, Modifier.heightIn(min = 48.dp)) }
+            if (tab == Tab.ALL && folders.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(folders) { f -> FilterChip(folder == f, { folder = if (folder == f) null else f }, { Text(f) }) }
             }
             if (files.isEmpty()) Text(stringResource(R.string.library_empty), Modifier.padding(24.dp))
             if (grid) LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
@@ -128,8 +125,11 @@ fun LibraryScreen(
     }) { addSheet = false }
 
     if (sortSheet) ChoiceSheet(stringResource(R.string.fs_sort_by), LibSort.entries, sort,
-        { ctx.getString(when (it) { LibSort.DATE -> R.string.sort_date; LibSort.NAME -> R.string.sort_name; LibSort.SIZE -> R.string.sort_size }) },
-        { sort = it }, { sortSheet = false })
+        { ctx.getString(when (it) {
+            LibSort.DATE -> R.string.v2_sort_recent; LibSort.OLDEST -> R.string.v2_sort_oldest; LibSort.MODIFIED -> R.string.v2_sort_modified
+            LibSort.NAME -> R.string.v2_sort_name_az; LibSort.NAME_DESC -> R.string.v2_sort_name_za; LibSort.SIZE -> R.string.v2_sort_largest; LibSort.SIZE_ASC -> R.string.v2_sort_smallest
+        }) },
+        { sort = it; prefs.edit().putString("sort", it.name).apply() }, { sortSheet = false })
 
     FileSheets(sheet, { sheet = it }, repo, folders, ::open) { version++ }
 }

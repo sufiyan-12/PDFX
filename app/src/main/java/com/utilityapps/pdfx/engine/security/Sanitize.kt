@@ -15,6 +15,7 @@ data class SanitizeOptions(
     val links: Boolean = false,
     val annotations: Boolean = false,
     val formFields: Boolean = false,
+    val metadata: Boolean = true,
 )
 
 fun sanitize(input: File, output: File, o: SanitizeOptions) {
@@ -27,6 +28,7 @@ fun sanitize(input: File, output: File, o: SanitizeOptions) {
             cat.acroForm?.fieldTree?.forEach { it.cosObject.removeItem(COSName.AA) }
         }
         if (o.attachments) cat.names?.cosObject?.removeItem(COSName.EMBEDDED_FILES)
+        if (o.metadata) { doc.documentInformation = com.tom_roush.pdfbox.pdmodel.PDDocumentInformation(); cat.metadata = null }
         if (o.formFields) cat.acroForm?.let { it.flatten(); cat.acroForm = null }
         for (p in doc.pages) {
             if (o.javaScript) p.cosObject.removeItem(COSName.AA)

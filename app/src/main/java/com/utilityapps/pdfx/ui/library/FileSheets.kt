@@ -16,6 +16,7 @@ import com.utilityapps.pdfx.R
 import com.utilityapps.pdfx.data.LibFile
 import com.utilityapps.pdfx.data.LibraryRepo
 import com.utilityapps.pdfx.files.copyToCache
+import com.utilityapps.pdfx.files.newOutDir
 import com.utilityapps.pdfx.ui.cloud.CloudSaveSheet
 import com.utilityapps.pdfx.ui.components.*
 import kotlinx.coroutines.Dispatchers
@@ -27,9 +28,24 @@ import java.util.Date
 
 enum class FileSheet { ROW, RENAME, MOVE, DELETE, INFO, CLOUD }
 
-// shortcut: only app-library files are shareable via FileProvider (see file_paths.xml); other entries share their content:// uri.
-private fun LibFile.shareUri(ctx: Context): Uri =
-    if (path.startsWith("content:")) Uri.parse(path) else FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(path.removePrefix("file:")))
+/** content:// entries are shared as they are; files outside the FileProvider roots (file_paths.xml) are copied to cache/out first. */
+private fun LibFile.shareUri(ctx: Context): Uri {
+    if (path.startsWith("content:")) return Uri.parse(path)
+    val f = File(path.removePrefix("file:"))
+    return try { FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f) }
+    catch (e: IllegalArgumentException) { FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f.copyTo(File(ctx.newOutDir(), f.name), overwrite = true)) }
+}
+
+private fun shareFile(ctx: Context, f: LibFile) {
+    try {
+        val uri = f.shareUri(ctx)
+        val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(f.name, uri) }
+        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(ctx, ctx.getString(R.string.v2_err_share), android.widget.Toast.LENGTH_LONG).show()
+    }
+}
 
 /** Per-file action sheet (open/share/rename/move/favorite/info/delete) and its follow-up sheets; shared by Files and Home recents. [onChanged] fires after any data change. */
 @Composable
@@ -40,18 +56,14 @@ fun FileSheets(state: Pair<FileSheet, LibFile>?, onState: (Pair<FileSheet, LibFi
     state?.let { (kind, f) ->
         val close = { onState(null) }
         when (kind) {
+            // Most-used first; Delete stays last.
             FileSheet.ROW -> ActionSheet(f.name, listOf(
                 SheetAction(R.drawable.ic_document, ctx.getString(R.string.fs_open)) { onOpen(f) },
-                SheetAction(R.drawable.ic_fs_share, ctx.getString(R.string.fs_share)) {
-                    runCatching {
-                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
-                            .putExtra(Intent.EXTRA_STREAM, f.shareUri(ctx)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
-                    }
-                },
-                SheetAction(R.drawable.ic_cloud, ctx.getString(R.string.cl_save_to)) { onState(FileSheet.CLOUD to f) },
+                SheetAction(R.drawable.ic_fs_share, ctx.getString(R.string.fs_share)) { shareFile(ctx, f) },
+                SheetAction(if (f.favorite) R.drawable.ic_fs_star else R.drawable.ic_fs_star_outline, ctx.getString(if (f.favorite) R.string.fs_unfavorite else R.string.fs_favorite)) { act { repo.setFavorite(f.path, !f.favorite) } },
                 SheetAction(R.drawable.ic_fs_edit, ctx.getString(R.string.cd_rename)) { onState(FileSheet.RENAME to f) },
                 SheetAction(R.drawable.ic_folder, ctx.getString(R.string.move_to_folder)) { onState(FileSheet.MOVE to f) },
-                SheetAction(if (f.favorite) R.drawable.ic_fs_star else R.drawable.ic_fs_star_outline, ctx.getString(if (f.favorite) R.string.fs_unfavorite else R.string.fs_favorite)) { act { repo.setFavorite(f.path, !f.favorite) } },
+                SheetAction(R.drawable.ic_cloud, ctx.getString(R.string.cl_save_to)) { onState(FileSheet.CLOUD to f) },
                 SheetAction(R.drawable.ic_info, ctx.getString(R.string.fs_info)) { onState(FileSheet.INFO to f) },
                 SheetAction(R.drawable.ic_delete, ctx.getString(R.string.delete), danger = true) { onState(FileSheet.DELETE to f) },
             )) { close() }

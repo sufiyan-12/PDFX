@@ -64,6 +64,7 @@ fun NUpOptionsUi(o: NUpOptions, onChange: (NUpOptions) -> Unit) = Column(Modifie
 
 @Composable
 fun SanitizeOptionsUi(o: SanitizeOptions, onChange: (SanitizeOptions) -> Unit) = Column(Modifier.fillMaxWidth()) {
+    SwitchRow(stringResource(R.string.v2_san_meta_row), o.metadata) { onChange(o.copy(metadata = it)) }
     SwitchRow(stringResource(R.string.org_san_js), o.javaScript) { onChange(o.copy(javaScript = it)) }
     SwitchRow(stringResource(R.string.org_san_attachments), o.attachments) { onChange(o.copy(attachments = it)) }
     SwitchRow(stringResource(R.string.org_san_links), o.links) { onChange(o.copy(links = it)) }
@@ -73,13 +74,7 @@ fun SanitizeOptionsUi(o: SanitizeOptions, onChange: (SanitizeOptions) -> Unit) =
 
 @Composable
 fun PermissionsOptionsUi(o: PermissionsOptions, onChange: (PermissionsOptions) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-    OutlinedTextField(
-        value = o.ownerPassword, onValueChange = { onChange(o.copy(ownerPassword = it)) },
-        label = { Text(stringResource(R.string.org_owner_password)) },
-        supportingText = { Text(stringResource(R.string.org_owner_hint)) },
-        singleLine = true, visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
-    )
+    com.utilityapps.pdfx.ui.PasswordField(o.ownerPassword, { onChange(o.copy(ownerPassword = it)) }, stringResource(R.string.org_owner_password), stringResource(R.string.org_owner_hint))
     SwitchRow(stringResource(R.string.org_allow_print), o.allowPrint) { onChange(o.copy(allowPrint = it)) }
     SwitchRow(stringResource(R.string.org_allow_copy), o.allowCopy) { onChange(o.copy(allowCopy = it)) }
     SwitchRow(stringResource(R.string.org_allow_edit), o.allowEdit) { onChange(o.copy(allowEdit = it)) }

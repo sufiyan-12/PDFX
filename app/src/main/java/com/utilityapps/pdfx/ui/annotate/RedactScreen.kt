@@ -82,9 +82,8 @@ fun RedactScreen(input: File, onDone: (File) -> Unit, onBack: () -> Unit, redact
         info?.let { Text(it) }
         val p = pdf
         if (p == null) Text(stringResource(R.string.edit_loading)) else {
-            PageNav(page, p.count) { page = it.coerceIn(0, p.count - 1); live = null }
             PageCanvas(
-                p, page,
+                p, page, onPage = { page = it.coerceIn(0, p.count - 1); live = null },
                 onDragStart = { start = it; live = NRect(it.x, it.y, it.x, it.y) },
                 onDrag = { o -> start?.let { s -> live = NRect(s.x, s.y, o.x.coerceIn(0f, 1f), o.y.coerceIn(0f, 1f)) } },
                 onDragEnd = { live?.let { if (it.right - it.left > 0.01f && it.bottom - it.top > 0.005f) add(page, it) }; live = null },

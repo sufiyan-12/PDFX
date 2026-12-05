@@ -108,6 +108,15 @@ object ImageTools {
         Bitmap.createScaledBitmap(b, w.roundToInt(), h.roundToInt(), true).also { save(it, output, format, quality) }.recycle()
     }
 
+    /** Exactly [w] x [h]: centre-crops to that aspect first so nothing is stretched. */
+    fun resizeCover(input: File, output: File, w: Int, h: Int, quality: Int = 90) = withBitmap(input) { b ->
+        require(w in 1..10000 && h in 1..10000) { "Pick a size between 1 and 10000 pixels." }
+        val c = centerCrop(b.width, b.height, w.toFloat() / h)
+        val cropped = Bitmap.createBitmap(b, (c.left * b.width).toInt(), (c.top * b.height).toInt(), (c.width() * b.width).toInt().coerceAtLeast(1), (c.height() * b.height).toInt().coerceAtLeast(1))
+        val out = Bitmap.createScaledBitmap(cropped, w, h, true)
+        try { save(out, output, ImgFormat.JPG, quality) } finally { if (out !== cropped) out.recycle(); if (cropped !== b) cropped.recycle() }
+    }
+
     /** L3: change format only (JPG/PNG/WebP; HEIC input via [decode]). Existing PdfEngine.convertImage does the same without HEIC. */
     fun convert(input: File, output: File, format: ImgFormat, quality: Int = 90) = withBitmap(input) { save(it, output, format, quality) }
 

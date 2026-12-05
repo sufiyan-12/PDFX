@@ -3,8 +3,15 @@ package com.utilityapps.pdfx.ui.annotate
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,29 +91,22 @@ fun CoroutineScope.runEdit(setBusy: (Boolean) -> Unit, onError: (String?) -> Uni
 @Composable
 fun EditScaffold(title: String, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text(title) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
-            navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_sv_back), stringResource(R.string.edit_back)) } })
-    }) { pad -> Column(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
-}
-
-@Composable
-fun PageNav(index: Int, count: Int, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        TextButton(onClick = { onChange(index - 1) }, enabled = index > 0, modifier = Modifier.size(width = 96.dp, height = 48.dp)) { Text(stringResource(R.string.edit_prev)) }
-        Text(stringResource(R.string.edit_page_of, index + 1, count))
-        TextButton(onClick = { onChange(index + 1) }, enabled = index < count - 1, modifier = Modifier.size(width = 96.dp, height = 48.dp)) { Text(stringResource(R.string.edit_next)) }
-    }
+        androidx.compose.material3.Surface(shadowElevation = 4.dp) {
+            TopAppBar(title = { Text(title) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = PdfxTheme.colors.surface),
+                navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_sv_back), stringResource(R.string.edit_back)) } })
+        }
+    }) { pad -> Column(Modifier.padding(pad).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
 }
 
 val Palette = listOf(0xFFFFEB3B, 0xFFE53935, 0xFF1E88E5, 0xFF43A047, 0xFF000000).map { it.toInt() }
 
 @Composable
-fun ColorRow(selected: Int, onPick: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+fun ColorRow(selected: Int, modifier: Modifier = Modifier, dot: androidx.compose.ui.unit.Dp = 36.dp, onPick: (Int) -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Palette.forEach { c ->
             val colourDesc = stringResource(R.string.ui_colour_n, Palette.indexOf(c) + 1)
             Box(
-                Modifier.size(48.dp).padding(6.dp).clip(CircleShape).background(Color(c))
+                Modifier.size(dot + 8.dp).padding(4.dp).clip(CircleShape).background(Color(c))
                     .border(if (c == selected) 3.dp else 1.dp, if (c == selected) PdfxTheme.colors.primary else MaterialTheme.colorScheme.outline, CircleShape)
                     .clickable { onPick(c) }
                     .semantics { contentDescription = colourDesc },
@@ -116,35 +116,95 @@ fun ColorRow(selected: Int, onPick: (Int) -> Unit) {
 }
 
 /**
- * One page image with a gesture layer. Offsets are normalised 0..1 (top-left origin).
- * [onTap] / drag callbacks are optional; [overlay] draws in pixels of the page (size = canvas size).
+ * The page being edited, filling the space left in the editor column. One finger taps/drags (callbacks get 0..1 page
+ * coordinates); two fingers pinch-zoom and pan; +/- buttons zoom too. With [onPage] set, < n / N > arrows sit over the page.
+ * [overlay] draws in pixels of the page (size = page size on screen).
  */
 @Composable
 fun androidx.compose.foundation.layout.ColumnScope.PageCanvas(
     pdf: PdfPages,
     index: Int,
     modifier: Modifier = Modifier,
+    onPage: ((Int) -> Unit)? = null,
     onTap: ((Offset) -> Unit)? = null,
     onDragStart: ((Offset) -> Unit)? = null,
     onDrag: ((Offset) -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
     overlay: DrawScope.() -> Unit = {},
 ) {
-    val bmp by produceState<Bitmap?>(null, pdf, index) { value = withContext(Dispatchers.IO) { pdf.render(index, 1080) } }
-    val b = bmp ?: return
-    // Takes the height left in the editor column and fits the page in it, so the controls below always stay on screen.
+    val bmp by produceState<Bitmap?>(null, pdf, index) { value = withContext(Dispatchers.IO) { pdf.render(index, 1440) } }
+    var scale by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var pageSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    fun clampPan(p: Offset) = Offset(
+        p.x.coerceIn(-(scale - 1) * pageSize.width / 2, (scale - 1) * pageSize.width / 2),
+        p.y.coerceIn(-(scale - 1) * pageSize.height / 2, (scale - 1) * pageSize.height / 2),
+    )
+    fun zoomTo(s: Float) { scale = s.coerceIn(1f, 5f); pan = clampPan(pan) }
+    val tap by rememberUpdatedState(onTap)
+    val start by rememberUpdatedState(onDragStart)
+    val move by rememberUpdatedState(onDrag)
+    val end by rememberUpdatedState(onDragEnd)
     Box(
-        modifier.weight(1f, fill = false).align(androidx.compose.ui.Alignment.CenterHorizontally).aspectRatio(b.width.toFloat() / b.height)
-            .pointerInput(index, onTap != null) { if (onTap != null) detectTapGestures { onTap(Offset(it.x / size.width, it.y / size.height)) } }
-            .pointerInput(index, onDrag != null) {
-                if (onDrag != null) detectDragGestures(
-                    onDragStart = { onDragStart?.invoke(Offset(it.x / size.width, it.y / size.height)) },
-                    onDragEnd = { onDragEnd?.invoke() },
-                    onDragCancel = { onDragEnd?.invoke() },
-                ) { change, _ -> change.consume(); onDrag(Offset(change.position.x / size.width, change.position.y / size.height)) }
+        modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            // Two-finger pinch / pan; single-finger events are left to the page below.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val e = awaitPointerEvent()
+                        if (e.changes.count { it.pressed } >= 2) {
+                            scale = (scale * e.calculateZoom()).coerceIn(1f, 5f)
+                            pan = clampPan(pan + e.calculatePan())
+                            e.changes.forEach { it.consume() }
+                        }
+                    } while (e.changes.any { it.pressed })
+                }
             },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        Image(b.asImageBitmap(), stringResource(R.string.edit_page_preview), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) { overlay() }
+        val b = bmp
+        if (b != null) Box(
+            Modifier.padding(6.dp).aspectRatio(b.width.toFloat() / b.height)
+                .onSizeChanged { pageSize = it }
+                .graphicsLayer { scaleX = scale; scaleY = scale; translationX = pan.x; translationY = pan.y }
+                .pointerInput(index) {
+                    fun norm(o: Offset) = Offset(o.x / size.width, o.y / size.height)
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var dragging = false
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            if (e.changes.count { it.pressed } > 1) { if (dragging) end?.invoke(); break } // a second finger: it is a zoom
+                            val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) { if (dragging) end?.invoke() else tap?.invoke(norm(c.position)); break }
+                            if (!dragging && move != null && (c.position - down.position).getDistance() > viewConfiguration.touchSlop) { dragging = true; start?.invoke(norm(down.position)) }
+                            if (dragging) { c.consume(); move?.invoke(norm(c.position)) }
+                        }
+                    }
+                },
+        ) {
+            Image(b.asImageBitmap(), stringResource(R.string.edit_page_preview), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) { overlay() }
+        }
+        Column(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OverlayButton(R.drawable.ic_v2_zoom_in, R.string.v2_zoom_in, scale < 5f) { zoomTo(scale * 1.5f) }
+            OverlayButton(R.drawable.ic_v2_zoom_out, R.string.v2_zoom_out, scale > 1f) { zoomTo(scale / 1.5f) }
+        }
+        if (onPage != null && pdf.count > 1) Row(
+            Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            val prev = index > 0; val next = index < pdf.count - 1
+            IconButton({ scale = 1f; pan = Offset.Zero; onPage(index - 1) }, enabled = prev) { Icon(painterResource(R.drawable.ic_v2_chev_left), stringResource(R.string.edit_prev), tint = Color.White.copy(alpha = if (prev) 1f else 0.35f)) }
+            Text(stringResource(R.string.v2_page_x_of_y, index + 1, pdf.count), color = Color.White, style = MaterialTheme.typography.labelLarge)
+            IconButton({ scale = 1f; pan = Offset.Zero; onPage(index + 1) }, enabled = next) { Icon(painterResource(R.drawable.ic_v2_chev_right), stringResource(R.string.edit_next), tint = Color.White.copy(alpha = if (next) 1f else 0.35f)) }
+        }
     }
 }
+
+@Composable
+private fun OverlayButton(icon: Int, desc: Int, enabled: Boolean, onClick: () -> Unit) =
+    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = if (enabled) 0.6f else 0.3f)).clickable(enabled = enabled, onClick = onClick), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Icon(painterResource(icon), stringResource(desc), Modifier.size(20.dp), tint = Color.White)
+    }

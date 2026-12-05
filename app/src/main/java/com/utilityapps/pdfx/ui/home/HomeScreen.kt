@@ -76,6 +76,7 @@ fun HomeScreen(
     onPro: () -> Unit = ProStore::showDialog,
     repo: LibraryRepo,
     onChanged: () -> Unit = {},
+    onCloud: () -> Unit = {},
 ) {
     var fileSheet by remember { mutableStateOf<Pair<FileSheet, LibFile>?>(null) }
     val folders by produceState(emptyList<String>(), fileSheet) { value = repo.folders() }
@@ -111,13 +112,14 @@ fun HomeScreen(
                 if (shown.isEmpty()) Text(stringResource(R.string.home_no_tools), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 shown.forEach { ToolRow(it) { onTool(it.id) } }
             } else {
+                CloudCard(Modifier.cardEntrance(0), onCloud)
                 ProUpsellCard()
                 if (recents.isNotEmpty()) {
                     Column(Modifier.cardEntrance(0).padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.home_recent), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     // Bleeds to the screen edge so the row visibly scrolls.
                     LazyRow(Modifier.layout { m, c -> val p = m.measure(c.copy(maxWidth = c.maxWidth + 16.dp.roundToPx())); layout(c.maxWidth, p.height) { p.place(0, 0) } },
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) { items(recents, key = { it.path }) { f -> RecentCard(f, { fileSheet = FileSheet.ROW to f }) { onOpenFile(f.uri()) } } }
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) { items(recents, key = { it.path }) { f -> RecentCard(f, { fileSheet = FileSheet.ROW to f }, Modifier.width(104.dp), aspect = 1f) { onOpenFile(f.uri()) } } }
                     }
                 }
                 Box(Modifier.cardEntrance(1)) { ToolCard(stringResource(R.string.home2_top_picks)) {
@@ -142,7 +144,7 @@ fun HomeScreen(
         var q by remember { mutableStateOf("") }
         ToolSearchField(q, { q = it })
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
-            ToolSections(tools, q) { more = false; onTool(it) }
+            ToolSections(tools, q, onTool = { more = false; onTool(it) })
         }
     }
     FileSheets(fileSheet, { fileSheet = it }, repo, folders, { onOpenFile(it.uri()) }, onChanged)
@@ -171,6 +173,21 @@ private fun ToolCard(title: String, content: @Composable ColumnScope.() -> Unit)
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(0.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
+    }
+}
+
+/** Entry to cloud storage at the top of Home. */
+@Composable
+private fun CloudCard(modifier: Modifier, onClick: () -> Unit) {
+    Card(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)), elevation = CardDefaults.cardElevation(0.dp)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            IconTile(R.drawable.ic_cloud, 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.v2_cloud_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.v2_cloud_card_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(painterResource(R.drawable.ic_v2_chev_right), null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

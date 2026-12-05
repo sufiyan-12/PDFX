@@ -55,13 +55,13 @@ fun firstPage(path: String, width: Int = 360): Bitmap? = runCatching {
 /** First-page preview + name; tap opens the file. */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-fun RecentCard(f: LibFile, onLongClick: () -> Unit, modifier: Modifier = Modifier.width(132.dp), onClick: () -> Unit) {
+fun RecentCard(f: LibFile, onLongClick: () -> Unit, modifier: Modifier = Modifier.width(132.dp), aspect: Float = 1f / 1.414f, onClick: () -> Unit) {
     val bmp by produceState(thumbs.get(f.path), f.path) {
         if (value == null) value = withContext(Dispatchers.IO) { firstPage(f.path) }?.also { thumbs.put(f.path, it) }
     }
     val outline = MaterialTheme.colorScheme.outlineVariant
     Column(modifier.clip(RoundedCornerShape(16.dp)).combinedClickable(onLongClick = onLongClick, onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / 1.414f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        Box(Modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .border(1.dp, outline, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
             bmp?.let { Image(it.asImageBitmap(), f.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                 ?: Icon(painterResource(R.drawable.ic_document), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary) // unrenderable (encrypted/damaged) or still loading
